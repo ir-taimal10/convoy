@@ -66,19 +66,6 @@
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
-                <category android:name="androidx.car.app.category.POI" />
-            </intent-filter>
-            <!-- Navigation deep-link action so Android Auto registers Convoy as an active navigation provider -->
-            <intent-filter>
-                <action android:name="androidx.car.app.action.NAVIGATE" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="geo" />
-            </intent-filter>
-            <!-- Legacy / Vanagon launcher category for Android Auto drawer display -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="com.google.android.gearhead.vanagon.category.CATEGORY_NAVIGATION" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <meta-data
                 android:name="androidx.car.app.category"
