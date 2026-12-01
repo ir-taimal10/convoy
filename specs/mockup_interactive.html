@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockups Interactivos: Waze Audio Broadcast (Convoy Auto)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes pulse-wave {
+      0% { transform: scale(1); opacity: 0.8; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-wave {
+      animation: pulse-wave 1.8s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+    }
+    .animate-wave-delayed {
+      animation: pulse-wave 1.8s cubic-bezier(0, 0.2, 0.8, 1) infinite 0.6s;
+    }
+    .waze-btn-shadow {
+      box-shadow: 0 6px 0 rgba(0,0,0,0.18);
+    }
+    .waze-btn-shadow:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+    }
+    .waze-card-shadow {
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+    }
+    /* Waveform visualizer bars */
+    @keyframes wave-bounce {
+      0%, 100% { height: 8px; }
+      50% { height: 38px; }
+    }
+    .wave-bar {
+      animation: wave-bounce 0.6s ease-in-out infinite alternate;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8 font-sans antialiased select-none">
+
+  <!-- ENCABEZADO Y SELECTOR DE PANTALLAS -->
+  <div class="max-w-6xl mx-auto mb-8">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-[#33CCFF] flex items-center justify-center text-slate-950 font-black shadow-lg shadow-[#33CCFF]/30">
+          <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="7" width="20" height="14" rx="3"/>
+            <path d="m17 2-5 5"/>
+            <circle cx="8" cy="14" r="3"/>
+            <line x1="15" y1="11" x2="19" y2="11"/>
+            <line x1="15" y1="14" x2="19" y2="14"/>
+            <line x1="15" y1="17" x2="19" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-2xl font-black tracking-tight text-white">Convoy Auto</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#FE5F55] text-white">PTT AUDIO</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-[#33CCFF]/20 text-[#33CCFF] border border-[#33CCFF]/40">WAZE STYLE</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Navegación comunitaria + difusión de voz efímera en tiempo real</p>
+        </div>
+      </div>
+
+      <!-- PESTAÑAS SELECTORAS DE MOCKUP -->
+      <div class="flex flex-wrap gap-2 bg-slate-900 p-1.5 rounded-2xl border border-slate-800">
+        <button onclick="setScreen('nav')" id="tab-nav" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all bg-[#33CCFF] text-slate-950 shadow-md flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+          <span>Navegación Móvil</span>
+        </button>
+        <button onclick="setScreen('ptt')" id="tab-ptt" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+          <span>Transmisión PTT</span>
+        </button>
+        <button onclick="setScreen('channels')" id="tab-channels" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="m17 2-5 5"/><circle cx="8" cy="14" r="3"/><line x1="15" y1="11" x2="19" y2="11"/></svg>
+          <span>Canales y Feed</span>
+        </button>
+        <button onclick="setScreen('car')" id="tab-car" class="px-4 py-2 rounded-xl text-xs font-extrabold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+          <span>Pantalla Auto (DHU)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE PANTALLAS -->
+  <div class="max-w-6xl mx-auto flex justify-center items-center">
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 1: NAVEGACIÓN MÓVIL ESTILO WAZE   -->
+    <!-- ========================================== -->
+    <div id="screen-nav" class="w-[390px] h-[820px] bg-[#121B2B] rounded-[44px] border-4 border-slate-800 shadow-2xl relative overflow-hidden flex flex-col transition-all">
+      
+      <!-- MAPA INTERACTIVO DE FONDO -->
+      <div class="absolute inset-0 z-0">
+        <!-- SVG Map Background -->
+        <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <!-- Parques -->
+          <path d="M-10,140 Q60,120 110,180 T190,260 L120,360 L-10,320 Z" fill="#162923"/>
+          <path d="M280,480 Q340,460 410,510 L410,680 L250,650 Z" fill="#162923"/>
+          <!-- Río -->
+          <path d="M-10,590 C80,580 130,630 200,610 C270,590 320,630 400,620 L400,660 C320,670 270,630 190,650 C120,670 70,620 -10,630 Z" fill="#0D2E47"/>
+          <!-- Vías secundarias -->
+          <g stroke="#26354D" stroke-width="7" stroke-linecap="round">
+            <line x1="-10" y1="220" x2="400" y2="200" />
+            <line x1="-10" y1="360" x2="400" y2="340" />
+            <line x1="-10" y1="500" x2="400" y2="490" />
+            <line x1="80" y1="-10" x2="100" y2="830" />
+            <line x1="300" y1="-10" x2="280" y2="830" />
+          </g>
+          <!-- Autopista Principal -->
+          <path d="M195,830 L195,560 Q192,440 205,320 L215,-10" stroke="#374A67" stroke-width="18" stroke-linecap="round"/>
+          <!-- Ruta Navegada Waze Cian -->
+          <path d="M195,720 L195,560 Q192,440 205,340 L95,345 L-10,350" stroke="#33CCFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+
+        <!-- CONDUCTOR QUE ESTÁ HABLANDO (ALEX) EN EL MAPA -->
+        <div class="absolute left-[125px] top-[410px] transform -translate-x-1/2 -translate-y-1/2 cursor-pointer" onclick="triggerIncomingAudio()">
+          <!-- Ondas de Audio Pulsantes -->
+          <div class="absolute inset-0 -m-5 w-20 h-20 rounded-full border-2 border-[#00D664] animate-wave"></div>
+          <div class="absolute inset-0 -m-5 w-20 h-20 rounded-full border border-[#00D664] animate-wave-delayed"></div>
+          
+          <!-- Badge de Nombre -->
+          <div class="absolute -top-7 -left-6 bg-[#00D664] text-[#0A2918] font-black text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap shadow-md flex items-center gap-1">
+            <svg class="w-3 h-3 text-[#0A2918] animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+            </svg>
+            <span>Alex (350m)</span>
+          </div>
+          <!-- Carro Verde Waze -->
+          <div class="w-9 h-11 bg-[#00E676] rounded-[14px] border-2 border-[#00B354] shadow-md flex flex-col items-center justify-center relative">
+            <div class="w-6 h-5 bg-[#103824] rounded-lg mt-0.5 flex justify-around items-center px-1">
+              <div class="w-1.5 h-1.5 rounded-full bg-white flex items-center justify-center"><div class="w-0.5 h-0.5 bg-black rounded-full"></div></div>
+              <div class="w-1.5 h-1.5 rounded-full bg-white flex items-center justify-center"><div class="w-0.5 h-0.5 bg-black rounded-full"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AMIGA EN CONVOY (SOFÍA) -->
+        <div class="absolute left-[265px] top-[290px] transform -translate-x-1/2 -translate-y-1/2">
+          <div class="absolute -top-6 -left-4 bg-[#1E293B] border border-[#9D4EDD] text-[#E9D5FF] font-extrabold text-[9px] px-1.5 py-0.5 rounded-full shadow flex items-center gap-1">
+            <svg class="w-2.5 h-2.5 text-[#C084FC]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+            <span>Sofi 1.2k</span>
+          </div>
+          <!-- Carro Púrpura Waze -->
+          <div class="w-8 h-10 bg-[#9D4EDD] rounded-[13px] border-2 border-[#7B2CBF] shadow-md flex flex-col items-center justify-center">
+            <div class="w-5 h-4 bg-[#2E104D] rounded-md mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- AUTO DEL USUARIO (AZUL WAZER) -->
+        <div class="absolute left-[195px] top-[560px] transform -translate-x-1/2 -translate-y-1/2">
+          <!-- Cono de Luz -->
+          <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-28 h-28 bg-[#33CCFF]/15 [clip-path:polygon(50%_100%,0%_0%,100%_0%)]"></div>
+          <!-- Círculo de Presencia -->
+          <div class="absolute inset-0 -m-3 w-16 h-16 rounded-full bg-[#33CCFF]/20 animate-pulse"></div>
+          <!-- Carro Azul Waze -->
+          <div class="w-10 h-13 bg-[#33CCFF] rounded-[16px] border-2 border-[#0090CC] shadow-xl flex flex-col items-center justify-center relative z-10">
+            <div class="w-7 h-6 bg-[#0B3047] rounded-lg mt-1 flex justify-around items-center px-1">
+              <div class="w-2 h-2 rounded-full bg-white flex items-center justify-center"><div class="w-1 h-1 bg-black rounded-full"></div></div>
+              <div class="w-2 h-2 rounded-full bg-white flex items-center justify-center"><div class="w-1 h-1 bg-black rounded-full"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================= -->
+      <!-- OVERLAYS UI DE LA PANTALLA DE CONDUCCIÓN -->
+      <!-- ========================================= -->
+      <div class="relative z-10 flex flex-col h-full justify-between p-4 pointer-events-none">
+
+        <!-- CABECERA DE MANIOBRA Y AUDIO TOAST -->
+        <div class="space-y-2 pointer-events-auto">
+          <!-- 1. Tarjeta Superior de Giro (Waze Cyan Card) -->
+          <div class="bg-[#33CCFF] text-slate-950 p-3.5 rounded-3xl shadow-xl flex items-center gap-3">
+            <div class="w-13 h-13 bg-white rounded-2xl flex items-center justify-center p-2.5 shadow-md">
+              <svg class="w-8 h-8 stroke-slate-900 fill-none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M19 15h-8a4 4 0 0 1-4-4V5m-4 4 4-4 4 4"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-xl font-black leading-tight">En 250 m</div>
+              <div class="text-xs font-bold text-slate-800">Gira a la izquierda en Av. Vallarta</div>
+            </div>
+          </div>
+
+          <!-- 2. BANNER DE AUDIO BROADCAST EN VIVO (QUIÉN ESTÁ HABLANDO) -->
+          <div id="incoming-audio-banner" class="bg-[#00D664] text-[#0A2918] p-3 rounded-2xl shadow-xl flex items-center justify-between cursor-pointer transition-all hover:brightness-105" onclick="playCurrentAudio()">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-[#0A331B] text-[#00E676] flex items-center justify-center shadow">
+                <svg class="w-5 h-5 text-[#00E676]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+                  <path d="M5 10a7 7 0 0 0 14 0"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-black flex items-center gap-1.5">
+                  Alex (Líder Convoy)
+                  <span class="text-[10px] px-1.5 py-0.2 bg-[#0A331B] text-[#00E676] rounded-full">350m</span>
+                </div>
+                <div class="text-[11px] font-bold text-[#0D4726]">"Ojo, bache grande en carril izquierdo..."</div>
+              </div>
+            </div>
+            <!-- Ecualizador animado -->
+            <div class="flex items-end gap-1 h-6">
+              <div class="w-1 bg-[#0A2918] rounded-full wave-bar" style="animation-delay: 0.1s"></div>
+              <div class="w-1 bg-[#0A2918] rounded-full wave-bar" style="animation-delay: 0.3s"></div>
+              <div class="w-1 bg-[#0A2918] rounded-full wave-bar" style="animation-delay: 0.2s"></div>
+              <div class="w-1 bg-[#0A2918] rounded-full wave-bar" style="animation-delay: 0.4s"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PARTE INFERIOR: VELOCÍMETRO, SELECTOR DE CANAL Y BOTÓN PTT -->
+        <div class="space-y-3 pointer-events-auto">
+          
+          <!-- Fila de Velocímetro y Selector de Canales -->
+          <div class="flex items-center justify-between">
+            <!-- Velocímetro Waze -->
+            <div class="flex items-center gap-2">
+              <div class="w-12 h-12 rounded-full bg-white border-4 border-[#FE5F55] text-slate-900 font-black text-sm flex items-center justify-center shadow-lg">
+                80
+              </div>
+              <div class="bg-[#1E293B] border border-slate-700 px-3 py-1.5 rounded-2xl shadow-lg flex items-baseline gap-1">
+                <span class="text-2xl font-black text-[#33CCFF]">74</span>
+                <span class="text-[10px] font-bold text-slate-400">km/h</span>
+              </div>
+            </div>
+
+            <!-- Selector de Canal Activo -->
+            <button onclick="setScreen('channels')" class="bg-[#1E293B] border-2 border-[#33CCFF] px-3.5 py-2 rounded-full text-xs font-black text-white flex items-center gap-2 shadow-lg hover:bg-slate-800 transition-colors">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#00D664] animate-pulse"></span>
+              <svg class="w-3.5 h-3.5 text-[#33CCFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="m17 2-5 5"/><circle cx="8" cy="14" r="3"/><line x1="15" y1="11" x2="19" y2="11"/></svg>
+              <span>Local (3 km)</span>
+              <span class="text-slate-400 text-[10px]">▼</span>
+            </button>
+          </div>
+
+          <!-- BARRA DE ACCIÓN: BOTÓN PTT GIGANTE Y ACCESOS RÁPIDOS -->
+          <div class="flex items-center justify-between pt-2">
+            
+            <!-- Botón Reportar Waze -->
+            <button class="w-12 h-12 rounded-full bg-[#FECA14] text-slate-950 font-black flex items-center justify-center shadow-lg waze-btn-shadow">
+              <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </button>
+
+            <!-- Botón Convoy Amigos -->
+            <button onclick="setScreen('channels')" class="w-12 h-12 rounded-full bg-[#9D4EDD] text-white font-black flex items-center justify-center shadow-lg waze-btn-shadow relative">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              </svg>
+              <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#00D664] text-slate-950 text-[10px] font-black flex items-center justify-center border-2 border-[#1E293B]">4</span>
+            </button>
+
+            <!-- BOTÓN PTT (PUSH-TO-TALK) GIGANTE INTERACTIVO -->
+            <div class="relative flex flex-col items-center">
+              <button id="ptt-btn-nav" 
+                      onmousedown="startHoldPtt()" 
+                      onmouseup="stopHoldPtt()" 
+                      ontouchstart="startHoldPtt()" 
+                      ontouchend="stopHoldPtt()"
+                      class="w-20 h-20 rounded-full bg-gradient-to-b from-[#FF756B] to-[#FE5F55] text-white border-4 border-white shadow-2xl flex items-center justify-center waze-btn-shadow transition-transform active:scale-95 focus:outline-none cursor-pointer">
+                <svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+                  <path d="M5 10a7 7 0 0 0 14 0"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                  <line x1="8" y1="21" x2="16" y2="21"/>
+                </svg>
+              </button>
+              <span class="mt-1.5 text-[10px] font-black tracking-wider text-white uppercase bg-slate-900/90 px-2.5 py-0.5 rounded-full border border-[#FE5F55]">
+                SOSTÉN PTT
+              </span>
+            </div>
+
+            <!-- Botón Silenciar / Audio -->
+            <button class="w-12 h-12 rounded-full bg-[#1E293B] border border-slate-700 text-slate-200 flex items-center justify-center shadow-lg waze-btn-shadow">
+              <svg class="w-5 h-5 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 2: TRANSMISIÓN ACTIVA PTT OVERLAY  -->
+    <!-- ========================================== -->
+    <div id="screen-ptt" class="w-[390px] h-[820px] bg-[#090D16] rounded-[44px] border-4 border-slate-800 shadow-2xl relative overflow-hidden flex flex-col justify-between p-6 transition-all hidden">
+      
+      <!-- Fondo Radial con Ondas -->
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div class="w-96 h-96 rounded-full border border-[#FE5F55]/20 animate-wave"></div>
+        <div class="w-72 h-72 rounded-full border-2 border-[#FE5F55]/30 animate-wave-delayed"></div>
+      </div>
+
+      <!-- Cabecera de Transmisión -->
+      <div class="relative z-10 flex flex-col items-center gap-2 pt-4">
+        <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1E293B] border-2 border-[#FE5F55] text-white text-xs font-black shadow-lg">
+          <span class="w-3 h-3 rounded-full bg-[#FE5F55] animate-ping"></span>
+          <span>TRANSMITIENDO EN VIVO</span>
+          <span class="text-[#33CCFF]">• Canal Local 3km</span>
+        </div>
+        <p class="text-xs text-slate-400 font-medium">Suelte el botón para enviar inmediatamente</p>
+      </div>
+
+      <!-- TARJETA CENTRAL: ESPECTROGRAMA Y AUDIENCIA -->
+      <div class="relative z-10 bg-[#162235] border-2 border-slate-700 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center">
+        <!-- Indicador de Audiencia -->
+        <div class="bg-slate-900 px-4 py-2 rounded-2xl mb-6 flex flex-col items-center">
+          <div class="text-sm font-black text-white flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-[#33CCFF]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 11 18-5v12L3 13v-2z"/>
+              <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+            </svg>
+            <span>18 conductores escuchándote</span>
+          </div>
+          <div class="text-[11px] font-bold text-slate-400">Radio de cobertura activa: 2.5 km</div>
+        </div>
+
+        <!-- Micrófono Central Gigante Pulsante -->
+        <div class="w-28 h-28 rounded-full bg-[#FE5F55] text-white border-4 border-white shadow-2xl shadow-[#FE5F55]/60 flex items-center justify-center mb-6 animate-pulse">
+          <svg class="w-14 h-14 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="17" x2="12" y2="21"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+          </svg>
+        </div>
+
+        <!-- ESPECTROGRAMA DINÁMICO DE BARRAS -->
+        <div class="flex items-center justify-center gap-1.5 h-14 w-full mb-4 px-2">
+          <div class="w-2 rounded-full bg-[#33CCFF] wave-bar" style="animation-delay: 0.1s"></div>
+          <div class="w-2 rounded-full bg-[#33CCFF] wave-bar" style="animation-delay: 0.3s"></div>
+          <div class="w-2 rounded-full bg-[#00D664] wave-bar" style="animation-delay: 0.2s"></div>
+          <div class="w-2 rounded-full bg-[#00D664] wave-bar" style="animation-delay: 0.5s"></div>
+          <div class="w-2 rounded-full bg-[#FECA14] wave-bar" style="animation-delay: 0.15s"></div>
+          <div class="w-2 rounded-full bg-[#FE5F55] wave-bar" style="animation-delay: 0.4s"></div>
+          <div class="w-2 rounded-full bg-[#FE5F55] wave-bar" style="animation-delay: 0.25s"></div>
+          <div class="w-2 rounded-full bg-[#FECA14] wave-bar" style="animation-delay: 0.35s"></div>
+          <div class="w-2 rounded-full bg-[#00D664] wave-bar" style="animation-delay: 0.45s"></div>
+          <div class="w-2 rounded-full bg-[#33CCFF] wave-bar" style="animation-delay: 0.2s"></div>
+        </div>
+
+        <!-- Temporizador Efímero -->
+        <div class="text-3xl font-black text-white tracking-wider" id="ptt-timer-display">
+          00:05 <span class="text-sm text-slate-400 font-semibold">/ 00:15 máx</span>
+        </div>
+        <div class="text-[11px] font-bold text-[#00D664] mt-1 flex items-center gap-1">
+          <span>●</span> Audio efímero en RAM (se descarta al instante)
+        </div>
+      </div>
+
+      <!-- GESTOS Y CANCELACIÓN -->
+      <div class="relative z-10 flex flex-col gap-3 pb-4">
+        <!-- Bloqueo Manos Libres -->
+        <button class="w-full py-3 rounded-2xl bg-[#1E293B] border border-slate-700 text-xs font-extrabold text-[#33CCFF] hover:bg-slate-800 transition-colors flex flex-col items-center">
+          <span>▲ Desliza arriba para Manos Libres</span>
+          <span class="text-[10px] text-slate-400 font-normal">Habla hasta 30s sin sostener el dedo</span>
+        </button>
+
+        <!-- Botón Cancelar -->
+        <button onclick="setScreen('nav')" class="w-full py-3 rounded-2xl bg-slate-800 text-slate-300 text-xs font-extrabold hover:text-white transition-colors">
+          ✕ Cancelar Transmisión (Descartar)
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 3: CENTRO DE CANALES Y AUDIOS     -->
+    <!-- ========================================== -->
+    <div id="screen-channels" class="w-[390px] h-[820px] bg-[#0F172A] rounded-[44px] border-4 border-slate-800 shadow-2xl relative overflow-hidden flex flex-col p-5 transition-all hidden">
+      
+      <!-- Cabecera -->
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <button onclick="setScreen('nav')" class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 hover:text-white">
+            ←
+          </button>
+          <h2 class="text-lg font-black text-white">Canales y Radio</h2>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-[#00D664]/20 text-[#00D664] border border-[#00D664]/30 text-[10px] font-black">
+          ONLINE
+        </span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-4 space-y-5">
+        
+        <!-- SECCIÓN 1: CANALES DISPONIBLES -->
+        <div>
+          <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-2.5">
+            Canales en tu Zona
+          </div>
+
+          <div class="space-y-2.5">
+            <!-- Canal 1: Local Comunitario -->
+            <div class="p-3.5 rounded-3xl bg-[#1E293B] border-2 border-[#33CCFF] flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-[#33CCFF] text-slate-950 flex items-center justify-center font-bold">
+                  <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="3"/>
+                    <path d="m17 2-5 5"/>
+                    <circle cx="8" cy="14" r="3"/>
+                    <line x1="15" y1="11" x2="19" y2="11"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-black text-white">Radio Local (3 km)</div>
+                  <div class="text-[11px] font-medium text-slate-400">18 conductores activos</div>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-[#00D664] text-[#0A2918] font-black text-[10px]">
+                SINTONIZADO
+              </span>
+            </div>
+
+            <!-- Canal 2: Convoy Privado -->
+            <div class="p-3.5 rounded-3xl bg-[#1E293B] border border-slate-700 flex items-center justify-between hover:border-[#9D4EDD] transition-colors cursor-pointer">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-[#9D4EDD] text-white flex items-center justify-center font-bold">
+                  <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-black text-white">Caravana Cuernavaca</div>
+                  <div class="text-[11px] font-medium text-slate-400">4 amigos • Privado #CV77</div>
+                </div>
+              </div>
+              <button class="px-3 py-1 rounded-full bg-slate-800 text-white font-extrabold text-[11px] hover:bg-slate-700">
+                Unirse
+              </button>
+            </div>
+
+            <!-- Canal 3: Emergencias -->
+            <div class="p-3.5 rounded-3xl bg-[#1E293B] border border-slate-700 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-[#FE5F55] text-white flex items-center justify-center font-bold">
+                  <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2v4"/>
+                    <path d="m4.93 4.93 2.83 2.83"/>
+                    <path d="M2 12h4"/>
+                    <path d="m19.07 4.93-2.83 2.83"/>
+                    <path d="M22 12h-4"/>
+                    <path d="M8 12a4 4 0 0 1 8 0v6H8v-6z"/>
+                    <path d="M6 18h12a2 2 0 0 1 2 2v1H4v-1a2 2 0 0 1 2-2z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-sm font-black text-white">Canal SOS Tránsito</div>
+                  <div class="text-[11px] font-medium text-slate-400">Solo alertas críticas</div>
+                </div>
+              </div>
+              <button class="px-3 py-1 rounded-full bg-slate-800 text-slate-400 font-extrabold text-[11px]">
+                Mudo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: FEED DE AUDIOS RECIENTES -->
+        <div>
+          <div class="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+            <span>Últimos Mensajes de Voz</span>
+            <span class="text-[#FECA14] text-[10px]">Expira en 5 min</span>
+          </div>
+
+          <div class="space-y-2">
+            <!-- Audio 1 -->
+            <div class="p-3 rounded-2xl bg-[#162235] border border-slate-700 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-[#00E676] text-slate-950 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <path d="M9 17h6"/>
+                    <circle cx="17" cy="17" r="2"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-xs font-black text-white">Alex <span class="text-[#00D664] font-normal">(350m)</span></div>
+                  <div class="text-[11px] text-slate-300">"Bache en carril izquierdo..."</div>
+                </div>
+              </div>
+              <button onclick="playAudioTone(1000)" class="w-8 h-8 rounded-full bg-[#33CCFF] text-slate-950 flex items-center justify-center text-xs font-black shadow hover:scale-105">
+                ▶
+              </button>
+            </div>
+
+            <!-- Audio 2 -->
+            <div class="p-3 rounded-2xl bg-[#162235] border border-slate-700 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-[#FECA14] text-slate-950 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <path d="M9 17h6"/>
+                    <circle cx="17" cy="17" r="2"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-xs font-black text-white">Carlos Taxi <span class="text-[#FECA14] font-normal">(1.1 km)</span></div>
+                  <div class="text-[11px] text-slate-300">"Tráfico pesado pasando el puente..."</div>
+                </div>
+              </div>
+              <button onclick="playAudioTone(800)" class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-black hover:bg-slate-600">
+                ▶
+              </button>
+            </div>
+
+            <!-- Audio 3 -->
+            <div class="p-3 rounded-2xl bg-[#162235] border border-slate-700 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-[#9D4EDD] text-white flex items-center justify-center">
+                  <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11.2 2 11.6 2 12v4c0 .6.4 1 1 1h2"/>
+                    <circle cx="7" cy="17" r="2"/>
+                    <path d="M9 17h6"/>
+                    <circle cx="17" cy="17" r="2"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="text-xs font-black text-white">Sofi Convoy <span class="text-[#C084FC] font-normal">(1.8 km)</span></div>
+                  <div class="text-[11px] text-slate-300">"Cargando gasolina en Oxxo Gas"</div>
+                </div>
+              </div>
+              <button onclick="playAudioTone(1200)" class="w-8 h-8 rounded-full bg-slate-700 text-white flex items-center justify-center text-xs font-black hover:bg-slate-600">
+                ▶
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AJUSTES DE AUDIO -->
+        <div class="p-3.5 rounded-2xl bg-[#1E293B] border border-slate-700 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-black text-white">Atenuación de Música (Ducking)</div>
+            <div class="text-[10px] text-slate-400">Baja volumen del estéreo al hablar</div>
+          </div>
+          <div class="w-11 h-6 rounded-full bg-[#00D664] p-0.5 flex items-center justify-end cursor-pointer">
+            <div class="w-5 h-5 rounded-full bg-white shadow-md"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- PANTALLA 4: PANTALLA ANDROID AUTO (16:9)   -->
+    <!-- ========================================== -->
+    <div id="screen-car" class="w-[880px] h-[495px] bg-[#0F172A] rounded-[36px] border-4 border-slate-800 shadow-2xl relative overflow-hidden flex transition-all hidden">
+      
+      <!-- Barra Lateral de Android Auto -->
+      <div class="w-20 bg-[#090D16] flex flex-col items-center justify-between py-6 border-r border-slate-800 z-20">
+        <div class="space-y-6 flex flex-col items-center">
+          <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-white text-xs">
+            ⚏
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-[#33CCFF] text-slate-950 flex items-center justify-center shadow-lg shadow-[#33CCFF]/30">
+            <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="3"/>
+              <path d="m17 2-5 5"/>
+              <circle cx="8" cy="14" r="3"/>
+              <line x1="15" y1="11" x2="19" y2="11"/>
+            </svg>
+          </div>
+        </div>
+        <div class="text-center">
+          <div class="text-xs font-black text-slate-300">09:42</div>
+          <div class="w-2 h-2 rounded-full bg-[#00D664] mx-auto mt-2"></div>
+        </div>
+      </div>
+
+      <!-- Área de Pantalla de la Consola -->
+      <div class="flex-1 relative bg-[#131B2B] overflow-hidden flex flex-col justify-between p-6">
+        
+        <!-- MAPA DE FONDO EN CONSOLA -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M-20,380 L880,100" stroke="#26354D" stroke-width="26" stroke-linecap="round"/>
+          <path d="M400,520 L440,-20" stroke="#374A67" stroke-width="36" stroke-linecap="round"/>
+          <!-- Ruta Waze -->
+          <path d="M420,500 L420,240 L850,110" stroke="#33CCFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+
+        <!-- Amigo Hablando en el Mapa de Consola -->
+        <div class="absolute left-[300px] top-[180px] pointer-events-none">
+          <div class="absolute inset-0 -m-4 w-16 h-16 rounded-full border-2 border-[#00D664] animate-wave"></div>
+          <div class="bg-[#00D664] text-[#0A2918] font-black text-xs px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-md flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-[#0A2918]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17" x2="12" y2="21"/>
+              <line x1="8" y1="21" x2="16" y2="21"/>
+            </svg>
+            <span>Alex (400m)</span>
+          </div>
+        </div>
+
+        <!-- Auto en la Consola -->
+        <div class="absolute left-[420px] top-[300px] pointer-events-none transform -translate-x-1/2 -translate-y-1/2">
+          <div class="w-12 h-16 bg-[#33CCFF] rounded-2xl border-3 border-white shadow-2xl flex flex-col items-center justify-center">
+            <div class="w-8 h-7 bg-[#0B3047] rounded-lg mt-1 flex justify-around items-center px-1">
+              <div class="w-2 h-2 rounded-full bg-white"></div>
+              <div class="w-2 h-2 rounded-full bg-white"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FILA SUPERIOR: INSTRUCCIÓN DE GIRO Y HUD DE VOZ -->
+        <div class="relative z-10 flex items-center justify-between gap-4">
+          <!-- Maniobra -->
+          <div class="bg-[#1E293B] border-2 border-[#33CCFF] p-4 rounded-3xl shadow-xl flex items-center gap-4 max-w-sm">
+            <div class="w-14 h-14 bg-[#33CCFF] rounded-2xl flex items-center justify-center text-slate-950 font-black text-2xl">
+              ↰
+            </div>
+            <div>
+              <div class="text-2xl font-black text-white">En 500 m</div>
+              <div class="text-xs font-bold text-slate-300">Incorporación a Carretera Federal</div>
+            </div>
+          </div>
+
+          <!-- Banner de Quién Habla en el Tablero -->
+          <div class="bg-[#00D664] text-[#072614] px-5 py-3.5 rounded-3xl shadow-xl flex items-center gap-4 flex-1 max-w-md">
+            <div class="w-10 h-10 rounded-full bg-[#0A331B] text-[#00E676] flex items-center justify-center">
+              <svg class="w-5 h-5 text-[#00E676]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m3 11 18-5v12L3 13v-2z"/>
+                <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>
+              </svg>
+            </div>
+            <div class="flex-1">
+              <div class="text-sm font-black">Alex transmitiendo...</div>
+              <div class="text-xs font-bold text-[#0D4726]">"Tráfico detenido 2 km adelante en la curva"</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-[#0A331B] text-[#00E676] text-xs font-black">0:07</span>
+          </div>
+        </div>
+
+        <!-- FILA INFERIOR: VELOCÍMETRO Y BOTÓN PTT ULTRA-GRANDE PARA VOLANTE/CONSOLA -->
+        <div class="relative z-10 flex items-end justify-between">
+          <!-- Velocímetro -->
+          <div class="bg-[#1E293B] border-2 border-slate-700 p-3.5 rounded-3xl flex items-center gap-3">
+            <div class="text-4xl font-black text-[#33CCFF]">84</div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">KM/H</div>
+              <div class="w-7 h-7 rounded-full bg-white text-slate-950 font-black text-xs flex items-center justify-center border-2 border-[#FE5F55]">90</div>
+            </div>
+          </div>
+
+          <!-- Selector de Canal en Tablero -->
+          <div class="bg-[#1E293B] border-2 border-[#33CCFF] px-4 py-2.5 rounded-full text-sm font-black text-white flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-[#00D664]"></span>
+            <span>Canal Comunitario (3km)</span>
+          </div>
+
+          <!-- BOTÓN PTT ULTRA-GRANDE PARA PANTALLA TÁCTIL DEL AUTO -->
+          <button onmousedown="startHoldPtt()" onmouseup="stopHoldPtt()" class="bg-[#FE5F55] hover:bg-[#FF756B] text-white border-4 border-white px-8 py-5 rounded-full shadow-2xl flex items-center gap-4 active:scale-95 transition-transform cursor-pointer">
+            <div class="w-12 h-12 rounded-full bg-white text-[#FE5F55] flex items-center justify-center shadow">
+              <svg class="w-7 h-7 text-[#FE5F55]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="11" rx="3" fill="currentColor"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+              </svg>
+            </div>
+            <div class="text-left">
+              <div class="text-xl font-black tracking-wide">PUSH TO TALK</div>
+              <div class="text-xs font-bold text-white/80">Toca o mantén presionado</div>
+            </div>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INSTRUCCIONES DE USO INTERACTIVO -->
+  <div class="max-w-2xl mx-auto mt-8 p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center">
+    <p class="text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5 flex-wrap">
+      <svg class="w-4 h-4 text-[#33CCFF] inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6"/>
+        <path d="M10 22h4"/>
+        <path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/>
+      </svg>
+      <span class="text-[#33CCFF]">Prueba interactiva:</span> Haz clic sostenido en el botón <span class="text-[#FE5F55] font-black">PTT</span> o presiona <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-white font-mono text-[10px]">Espacio</kbd> en tu teclado para escuchar los tonos de radio CB sintetizados (Chirp y Roger Beep) y simular el botón del volante.
+    </p>
+  </div>
+
+  <!-- LÓGICA JAVASCRIPT DE INTERACCIÓN Y SÍNTESIS DE AUDIO CB -->
+  <script>
+    let pttTimer = null;
+    let pttSeconds = 0;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+
+    // Tono Chirp de inicio de radio CB (880 Hz)
+    function playChirp() {
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.06);
+      } catch(e) {}
+    }
+
+    // Tono Roger Beep al finalizar transmisión (Doble beep 1046 Hz)
+    function playRogerBeep() {
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+        [0, 0.08].forEach((delay) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(1046, now + delay);
+          gain.gain.setValueAtTime(0.1, now + delay);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + delay + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + 0.05);
+        });
+      } catch(e) {}
+    }
+
+    function playAudioTone(freq) {
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch(e) {}
+    }
+
+    function startHoldPtt() {
+      playChirp();
+      setScreen('ptt');
+      pttSeconds = 0;
+      const display = document.getElementById('ptt-timer-display');
+      if (display) display.innerHTML = `00:00 <span class="text-sm text-slate-400 font-semibold">/ 00:15 máx</span>`;
+      clearInterval(pttTimer);
+      pttTimer = setInterval(() => {
+        pttSeconds++;
+        const s = pttSeconds < 10 ? '0' + pttSeconds : pttSeconds;
+        if (display) display.innerHTML = `00:${s} <span class="text-sm text-slate-400 font-semibold">/ 00:15 máx</span>`;
+        if (pttSeconds >= 15) {
+          stopHoldPtt();
+        }
+      }, 1000);
+    }
+
+    function stopHoldPtt() {
+      clearInterval(pttTimer);
+      playRogerBeep();
+      setTimeout(() => {
+        setScreen('nav');
+      }, 400);
+    }
+
+    function triggerIncomingAudio() {
+      playAudioTone(880);
+      const banner = document.getElementById('incoming-audio-banner');
+      if (banner) {
+        banner.classList.add('ring-4', 'ring-[#00D664]');
+        setTimeout(() => banner.classList.remove('ring-4', 'ring-[#00D664]'), 1500);
+      }
+    }
+
+    function playCurrentAudio() {
+      playAudioTone(920);
+    }
+
+    function setScreen(screenId) {
+      ['nav', 'ptt', 'channels', 'car'].forEach(id => {
+        const screen = document.getElementById(`screen-${id}`);
+        const tab = document.getElementById(`tab-${id}`);
+        if (id === screenId) {
+          screen.classList.remove('hidden');
+          tab.className = "px-4 py-2 rounded-xl text-xs font-extrabold transition-all bg-[#33CCFF] text-slate-950 shadow-md flex items-center gap-1.5";
+        } else {
+          screen.classList.add('hidden');
+          tab.className = "px-4 py-2 rounded-xl text-xs font-extrabold transition-all text-slate-400 hover:text-white flex items-center gap-1.5";
+        }
+      });
+    }
+
+    // Atajo de teclado: Barra espaciadora sostenida para PTT (Simula botón de volante)
+    let isSpaceDown = false;
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !e.repeat && !isSpaceDown) {
+        e.preventDefault();
+        isSpaceDown = true;
+        startHoldPtt();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' && isSpaceDown) {
+        e.preventDefault();
+        isSpaceDown = false;
+        stopHoldPtt();
+      }
+    });
+  </script>
+</body>
+</html>
+

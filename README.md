@@ -1,0 +1,116 @@
+# Convoy Auto - Android Auto Real-Time Map & Ephemeral Push-to-Talk (PTT)
+
+**Convoy Auto** es una aplicación nativa para **Android Auto** inspirada en la estética y funcionalidad de Waze y Google Maps, diseñada específicamente para conducir en caravanas o grupos de amigos.
+
+Permite:
+1. **Visualizar a tus amigos en el mapa en tiempo real** en la pantalla del vehículo con un tema automotriz oscuro de alto contraste, conos de orientación, velocímetro y etiquetas de convoy.
+2. **Comunicación por radio Push-to-Talk (PTT) efímera**: Transmite mensajes de voz instantáneos con un solo toque desde los controles táctiles de la consola del auto o el volante, con efectos de sonido de radio CB (Roger beep) y gestión automática de Audio Focus (atenúa la música del coche al transmitir o recibir). Los mensajes son 100% efímeros: se reproducen en memoria y se descartan de inmediato.
+
+---
+
+## 🚘 Arquitectura para Android Auto
+
+La aplicación está construida sobre la biblioteca oficial **Android for Cars App Library** (`androidx.car.app:app:1.4.0`):
+
+- **`ConvoyCarAppService`** (`CarAppService`): Servicio de fondo registrado en el `AndroidManifest.xml` con categoría `androidx.car.app.category.NAVIGATION`. Permite a Android Auto y Android Automotive OS descubrir y lanzar la app en el vehículo.
+- **`ConvoySession`** (`Session`): Gestiona el ciclo de vida de la sesión del automóvil y crea la pantalla inicial.
+- **`CarMapScreen`** (`Screen` con `NavigationTemplate`): Pantalla principal en Android Auto. Administra la barra de acciones (`ActionStrip`) con el botón **Push to Talk** interactivo y el acceso a la lista de amigos del convoy.
+- **`CarSurfaceRenderer`** (`SurfaceCallback`): Motor de renderizado vectorial sobre la superficie de navegación del automóvil. Dibuja calles, carreteras, cuadrículas, anillos de radar, posición del vehículo con cono de luz y los marcadores de tus amigos con ondas sonoras animadas cuando hablan.
+- **`PeersListScreen`** (`ListTemplate`): Pantalla secundaria que lista los miembros del convoy, su distancia en kilómetros, velocidad y estado de voz.
+- **`PttAudioManager`**: Gestor de audio que controla:
+  - Grabación con `AudioRecord` (16 kHz, PCM 16-bit).
+  - Reproducción instantánea con `AudioTrack` y liberación de memoria.
+  - `AudioFocusRequest` con `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` para atenuar (ducking) el audio del estéreo del auto.
+  - Síntesis procedural de tonos de radio (`SoundEffects.kt`: chirp de apertura y Roger beep al finalizar).
+- **`ConvoyRealtimeHub`**: Centro de telemetría y red para sincronizar posiciones y audio entre los vehículos del grupo (incluye simulación integrada de trayectorias y eventos para pruebas inmediatas).
+- **`MainActivity`**: Actividad para el teléfono móvil (cuando no está conectado al auto) que permite conceder permisos de micrófono y ubicación, además de probar el botón PTT táctil.
+
+---
+
+## 📁 Estructura del Proyecto
+
+```
+android-auto/
+├── app/
+│   ├── build.gradle.kts                      # Configuración de compilación y dependencias Car App
+│   ├── proguard-rules.pro                   # Reglas ProGuard para Android Auto
+│   └── src/main/
+│       ├── AndroidManifest.xml              # Declaración de CarAppService, metadatos y permisos
+│       ├── java/com/convoy/auto/
+│       │   ├── ConvoyApp.kt                 # Clase Application (Singletons de Hub y Audio)
+│       │   ├── car/
+│       │   │   ├── ConvoyCarAppService.kt   # Servicio principal para Android Auto
+│       │   │   ├── ConvoySession.kt         # Sesión automotriz
+│       │   │   └── screens/
+│       │   │       ├── CarMapScreen.kt      # Mapa principal + Botón Push to Talk
+│       │   │       └── PeersListScreen.kt   # Lista de amigos conectados en el convoy
+│       │   ├── map/
+│       │   │   ├── CarSurfaceRenderer.kt    # Renderizado en SurfaceCallback del auto
+│       │   │   └── MapModels.kt             # Modelos de coordenadas y vías
+│       │   ├── ptt/
+│       │   │   ├── PttAudioManager.kt       # Grabación, Audio Focus del auto y reproducción
+│       │   │   ├── PttAudioPacket.kt        # Modelo de paquete de audio efímero
+│       │   │   └── SoundEffects.kt          # Síntesis procedural de pitidos Roger Beep
+│       │   ├── network/
+│       │   │   ├── ConvoyPeer.kt            # Modelo de usuario amigo en ruta
+│       │   │   └── ConvoyRealtimeHub.kt     # HUB de telemetría y difusión de audio
+│       │   └── phone/
+│       │       └── MainActivity.kt          # App complementaria para la pantalla del móvil
+│       └── res/
+│           ├── drawable/                    # Vectores (micrófonos, auto convoy, etc.)
+│           ├── layout/activity_main.xml     # Diseño moderno para la pantalla del teléfono
+│           ├── values/                      # Strings, paleta de colores Waze dark y temas
+│           └── xml/automotive_app_desc.xml  # Descriptor XML requerido por Google Automotive
+├── gradle/
+│   └── libs.versions.toml                   # Catálogo de versiones de Gradle
+├── build.gradle.kts                         # Build script raíz
+├── settings.gradle.kts                      # Configuración de módulos
+└── README.md
+```
+
+---
+
+## 🚀 Cómo abrir y compilar en Android Studio
+
+1. Abre **Android Studio** (versión Hedgehog, Iguana, Jellyfish o posterior).
+2. Selecciona **File > Open...** y elige la carpeta `/Users/Ivan/DV/android-auto`.
+3. Espera a que Gradle sincronice las dependencias del catálogo `libs.versions.toml`.
+4. Conecta tu teléfono Android o inicia un emulador.
+5. Presiona **Run ▶** para instalar la app en el dispositivo.
+6. En la pantalla del teléfono, pulsa en **"Conceder Permisos"** para habilitar Ubicación y Micrófono.
+
+---
+
+## 🖥️ Cómo probar en Android Auto con el emulador oficial (DHU)
+
+Google ofrece el **Desktop Head Unit (DHU)**, un simulador oficial que emula la pantalla táctil del vehículo en tu computadora Mac o Windows:
+
+### 1. Instalar el DHU en Android Studio
+- Abre Android Studio > **Tools > SDK Manager**.
+- Ve a la pestaña **SDK Tools**.
+- Marca la casilla **Android Auto Desktop Head Unit Emulator** y haz clic en **Apply**.
+
+### 2. Habilitar el Modo Desarrollador de Android Auto en el teléfono
+- En tu teléfono Android, ve a **Ajustes > Apps > Android Auto** (o abre los ajustes de Android Auto desde la barra de búsqueda).
+- Baja hasta el final donde dice **Versión**.
+- Toca el texto de la versión **10 veces seguidas** hasta que aparezca el mensaje de confirmación de Modo Desarrollador.
+- Toca los tres puntos en la esquina superior derecha (`⋮`) y selecciona **Iniciar servidor de unidad principal** (*Start head unit server*).
+
+### 3. Redireccionar el puerto mediante ADB
+Abre una terminal en tu computadora y ejecuta:
+```bash
+adb forward tcp:5277 tcp:5277
+```
+
+### 4. Iniciar el simulador de pantalla del auto
+En macOS, ejecuta el binario del DHU (ubicado en tu Android SDK):
+```bash
+~/Library/Android/sdk/extras/google/auto/desktop-head-unit
+```
+
+### 5. ¡Listo!
+Verás aparecer la consola del automóvil de Android Auto en tu pantalla. En el lanzador de apps encontrarás el ícono de **Convoy Auto**.
+Al abrirla:
+- Verás el mapa estilo nocturno con tu vehículo en el centro.
+- Verás a tus compañeros en ruta con sus nombres, velocidades y distancias.
+- Verás el botón superior **Push to Talk**: púlsalo para hablar por la radio efímera y escuchar el tono Roger beep al soltarlo.

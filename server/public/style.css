@@ -1,0 +1,902 @@
+/**
+ * Convoy Auto - Progressive Web App (Central Command & Mobile)
+ * Aesthetic: Futuristic Dark Cockpit / High-Tech Automotive HUD
+ */
+
+:root {
+    --bg-dark: #090D12;
+    --bg-card: rgba(18, 24, 32, 0.85);
+    --bg-card-hover: rgba(28, 36, 48, 0.95);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-glow: rgba(0, 229, 255, 0.3);
+
+    --accent-cyan: #00E5FF;
+    --accent-green: #00E676;
+    --accent-ptt: #FF1744;
+    --accent-ptt-glow: rgba(255, 23, 68, 0.45);
+    --accent-amber: #FFAB00;
+
+    --text-primary: #FFFFFF;
+    --text-secondary: #90A4AE;
+    --text-muted: #546E7A;
+
+    --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-hud: 'Outfit', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    position: fixed;
+}
+
+#app-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* -----------------------------------------
+   TOP COMMAND BAR
+----------------------------------------- */
+#top-bar {
+    height: 64px;
+    background: rgba(9, 13, 18, 0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    z-index: 1000;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-radar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-cyan);
+    position: relative;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+}
+
+.brand-radar::after {
+    content: '';
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    background: var(--accent-green);
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px var(--accent-green);
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-text .title {
+    font-family: var(--font-hud);
+    font-weight: 900;
+    font-size: 1.15rem;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    background: linear-gradient(90deg, #FFFFFF, var(--accent-cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.brand-text .subtitle {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--accent-cyan);
+}
+
+.top-indicators {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.status-pill.online {
+    color: var(--accent-green);
+    border-color: rgba(0, 230, 118, 0.3);
+    background: rgba(0, 230, 118, 0.08);
+}
+.status-pill.online .status-dot {
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+}
+
+.status-pill.offline {
+    color: var(--accent-amber);
+    border-color: rgba(255, 171, 0, 0.3);
+}
+.status-pill.offline .status-dot {
+    background: var(--accent-amber);
+}
+
+.room-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 229, 255, 0.08);
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-family: var(--font-hud);
+}
+
+.room-pill .room-label {
+    font-size: 0.65rem;
+    color: var(--text-secondary);
+    font-weight: 700;
+}
+
+.room-pill #room-badge {
+    font-size: 0.85rem;
+    color: var(--accent-cyan);
+    font-weight: 800;
+}
+
+.top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icon-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.icon-btn.install-btn {
+    width: auto;
+    padding: 0 12px;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--accent-green);
+    border-color: rgba(0, 230, 118, 0.3);
+    background: rgba(0, 230, 118, 0.1);
+}
+
+.count-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    background: var(--accent-cyan);
+    color: #000;
+    font-size: 0.65rem;
+    font-weight: 900;
+    padding: 2px 5px;
+    border-radius: 10px;
+}
+
+/* -----------------------------------------
+   MAIN VIEWPORT & MAP
+----------------------------------------- */
+#viewport-container {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+#tactical-map {
+    width: 100%;
+    height: 100%;
+    background: #090D12;
+}
+
+/* Tactical Dark Night Mode Filter for OpenStreetMap (Zero Watermarks, 100% Free) */
+.tactical-osm-tiles .leaflet-tile {
+    filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(40%);
+}
+
+/* TACTICAL HUD OVERLAY */
+#tactical-hud {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 500;
+    display: flex;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.hud-box {
+    background: rgba(9, 13, 18, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent-cyan);
+    padding: 8px 14px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+}
+
+.hud-label {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--text-secondary);
+}
+
+.hud-val {
+    font-family: var(--font-hud);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+/* FLOATING MAP CONTROLS */
+.map-controls {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.map-btn {
+    width: 44px;
+    height: 44px;
+    background: rgba(9, 13, 18, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    transition: all 0.2s ease;
+}
+
+.map-btn:hover {
+    background: rgba(28, 36, 48, 0.95);
+    color: var(--accent-cyan);
+    border-color: var(--border-glow);
+}
+
+/* -----------------------------------------
+   CUSTOM VEHICLE MARKERS (LEAFLET)
+----------------------------------------- */
+.custom-vehicle-marker {
+    position: relative;
+    pointer-events: auto;
+}
+
+.vehicle-wrap {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.vehicle-arrow {
+    width: 0;
+    height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-bottom: 24px solid var(--accent-green);
+    filter: drop-shadow(0 0 6px rgba(0, 230, 118, 0.6));
+}
+
+.my-arrow {
+    border-bottom: 24px solid var(--accent-cyan);
+    filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.8));
+}
+
+.heading-cone {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    top: -60px;
+    left: -36px;
+    background: radial-gradient(circle at 50% 100%, rgba(0, 229, 255, 0.18) 0%, transparent 70%);
+    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    pointer-events: none;
+}
+
+.vehicle-badge {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(9, 13, 18, 0.9);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent-green);
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+
+.my-badge {
+    border-left-color: var(--accent-cyan);
+}
+
+.badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.badge-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.badge-speed {
+    font-size: 0.68rem;
+    font-family: var(--font-hud);
+    color: var(--accent-amber);
+    font-weight: 700;
+}
+
+/* TALKING PULSE WAVES */
+.talk-wave-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-ptt);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.is-talking .talk-wave-ring.wave-1 {
+    animation: pulseRing 1.2s infinite ease-out;
+}
+.is-talking .talk-wave-ring.wave-2 {
+    animation: pulseRing 1.2s infinite ease-out 0.4s;
+}
+
+@keyframes pulseRing {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.9;
+    }
+    100% {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
+
+/* -----------------------------------------
+   CONVOY DRIVERS DRAWER
+----------------------------------------- */
+#convoy-drawer {
+    position: absolute;
+    top: 0;
+    right: -340px;
+    width: 320px;
+    height: 100%;
+    background: rgba(14, 19, 26, 0.95);
+    backdrop-filter: blur(20px);
+    border-left: 1px solid var(--border-subtle);
+    z-index: 800;
+    transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
+}
+
+#convoy-drawer.open {
+    right: 0;
+}
+
+.drawer-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-header h3 {
+    font-family: var(--font-hud);
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+#peers-list-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.empty-peers {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--text-secondary);
+}
+
+.empty-peers p {
+    font-weight: 600;
+    margin-top: 12px;
+}
+
+.empty-peers .subtext {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.peer-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 12px;
+    transition: all 0.2s ease;
+}
+
+.peer-card.talking {
+    border-color: var(--accent-ptt);
+    background: rgba(255, 23, 68, 0.12);
+}
+
+.peer-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.peer-avatar {
+    width: 36px;
+    height: 36px;
+    background: rgba(0, 230, 118, 0.15);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent-green);
+    font-size: 1rem;
+}
+
+.peer-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.peer-name {
+    font-weight: 700;
+    font-size: 0.9rem;
+}
+
+.peer-dist {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.peer-speed {
+    font-family: var(--font-hud);
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--accent-amber);
+}
+
+.peer-speed small {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+}
+
+.talking-wave-bar {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+    height: 12px;
+    align-items: flex-end;
+}
+
+.talking-wave-bar span {
+    width: 4px;
+    height: 100%;
+    background: var(--accent-ptt);
+    border-radius: 2px;
+    animation: waveBounce 0.6s infinite ease-in-out alternate;
+}
+
+.talking-wave-bar span:nth-child(2) { animation-delay: 0.2s; }
+.talking-wave-bar span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes waveBounce {
+    0% { height: 4px; }
+    100% { height: 14px; }
+}
+
+/* -----------------------------------------
+   BOTTOM AUDIO & PTT CONTROLLER
+----------------------------------------- */
+#bottom-controller {
+    background: rgba(9, 13, 18, 0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border-subtle);
+    padding: 12px 16px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    z-index: 1000;
+}
+
+.audio-state {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.audio-state.active {
+    color: var(--accent-ptt);
+}
+
+.audio-state-indicator {
+    display: flex;
+    gap: 3px;
+    height: 14px;
+    align-items: flex-end;
+}
+
+.wave-bar {
+    width: 3px;
+    height: 4px;
+    background: var(--text-muted);
+    border-radius: 2px;
+}
+
+.audio-state.active .wave-bar {
+    background: var(--accent-ptt);
+    animation: audioWave 0.5s infinite ease-in-out alternate;
+}
+.audio-state.active .bar-1 { animation-delay: 0.1s; }
+.audio-state.active .bar-2 { animation-delay: 0.25s; }
+.audio-state.active .bar-3 { animation-delay: 0.4s; }
+
+@keyframes audioWave {
+    0% { height: 4px; }
+    100% { height: 16px; }
+}
+
+/* PUSH TO TALK BUTTON */
+.ptt-container {
+    width: 100%;
+    max-width: 440px;
+}
+
+.ptt-trigger {
+    width: 100%;
+    height: 68px;
+    border: none;
+    border-radius: 16px;
+    background: #141A22;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+    outline: none;
+    transition: all 0.15s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+}
+
+.ptt-glow {
+    position: absolute;
+    inset: -2px;
+    border-radius: 18px;
+    background: radial-gradient(circle at center, rgba(0, 229, 255, 0.3) 0%, transparent 70%);
+    opacity: 0.4;
+    transition: opacity 0.2s ease;
+}
+
+.ptt-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    border-radius: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ptt-mic-icon {
+    color: var(--accent-cyan);
+    transition: transform 0.2s ease;
+}
+
+#ptt-label {
+    font-family: var(--font-hud);
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+}
+
+/* VU METER PROGRESS BAR */
+.ptt-vu-meter {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+#ptt-vu-bar {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-amber), var(--accent-ptt));
+    transition: width 0.08s ease;
+}
+
+/* ACTIVE PTT STATE (PRESSED) */
+.ptt-trigger.transmitting {
+    background: #D50000;
+    box-shadow: 0 0 32px var(--accent-ptt-glow), inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    transform: scale(0.98);
+}
+
+.ptt-trigger.transmitting .ptt-glow {
+    background: radial-gradient(circle at center, rgba(255, 23, 68, 0.8) 0%, transparent 70%);
+    opacity: 1;
+}
+
+.ptt-trigger.transmitting .ptt-inner {
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ptt-trigger.transmitting .ptt-mic-icon {
+    color: #FFFFFF;
+    transform: scale(1.15);
+}
+
+.ptt-trigger.transmitting #ptt-label {
+    color: #FFFFFF;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+}
+
+/* -----------------------------------------
+   SETTINGS MODAL
+----------------------------------------- */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.modal-overlay.visible {
+    display: flex;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 420px;
+    background: #121820;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.modal-header h2 {
+    font-family: var(--font-hud);
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.modal-close-btn {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.6rem;
+    cursor: pointer;
+}
+
+.form-group {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.form-group input[type="text"] {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    outline: none;
+}
+
+.form-group input[type="text"]:focus {
+    border-color: var(--accent-cyan);
+}
+
+.form-group small {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.checkbox-group input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-cyan);
+}
+
+.modal-actions {
+    margin-top: 24px;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent-cyan);
+    color: #000;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 229, 255, 0.3);
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    background: #40EFFF;
+}
+
+/* -----------------------------------------
+   APP TOAST
+----------------------------------------- */
+#app-toast {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: rgba(18, 24, 32, 0.95);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-glow);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 3000;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+#app-toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* -----------------------------------------
+   RESPONSIVE DESIGN (DESKTOP CENTRAL DISPATCH)
+----------------------------------------- */
+@media (min-width: 768px) {
+    #convoy-drawer {
+        right: 0;
+        width: 340px;
+        position: relative;
+    }
+
+    #viewport-container {
+        display: flex;
+    }
+
+    #drawer-toggle {
+        display: none;
+    }
+
+    .ptt-container {
+        max-width: 500px;
+    }
+}

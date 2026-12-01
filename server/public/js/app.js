@@ -1,0 +1,414 @@
+/**
+ * app.js
+ * 
+ * SOLID - Dependency Inversion & Single Responsibility:
+ * Main Application Orchestrator for the Convoy Progressive Web App (Central & Mobile).
+ * Binds Network, Audio, Map, and Geolocation services to the UI components.
+ */
+
+import { ConvoyNetworkClient } from './ConvoyNetworkClient.js';
+import { ConvoyAudioEngine } from './ConvoyAudioEngine.js';
+import { ConvoyMapEngine } from './ConvoyMapEngine.js';
+import { ConvoyGeolocationService } from './ConvoyGeolocationService.js';
+
+class ConvoyApp {
+    constructor() {
+        // Core Services
+        this.network = new ConvoyNetworkClient();
+        this.audio = new ConvoyAudioEngine();
+        this.map = new ConvoyMapEngine('tactical-map');
+        this.geo = new ConvoyGeolocationService();
+
+        // Local state
+        this.peers = new Map();
+        this.myCoords = null;
+        this.heartbeatTimer = null;
+        this.deferredInstallPrompt = null;
+
+        // Settings
+        this.userName = localStorage.getItem('convoy_user_name') || 'Central Web';
+        this.room = localStorage.getItem('convoy_room') || 'CONVOY-1';
+        this.broadcastGps = localStorage.getItem('convoy_broadcast_gps') !== 'false';
+    }
+
+    init() {
+        console.log('🚀 Initializing Convoy Central PWA...');
+
+        // 1. Initialize Map
+        this.map.init();
+
+        // 2. Setup Geolocation Tracking
+        this.geo.startTracking((loc) => {
+            this.myCoords = loc;
+            this.map.updateMyLocation(loc.lat, loc.lng, loc.bearing, this.userName);
+
+            // Update HUD
+            document.getElementById('hud-speed').textContent = `${loc.speed} km/h`;
+            document.getElementById('hud-coords').textContent = `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`;
+
+            // Broadcast if enabled and connected
+            if (this.broadcastGps && this.network.isConnected) {
+                this.network.sendLocation(loc.lat, loc.lng, loc.bearing, loc.speed);
+            }
+        });
+
+        // 3. Connect to WebSocket Server
+        this.bindNetworkEvents();
+        this.network.connect(null, this.room, null, this.userName);
+
+        // 4. Bind Audio VU Meter
+        this.audio.onVolumeLevelCallback = (level) => {
+            const vuBar = document.getElementById('ptt-vu-bar');
+            if (vuBar) {
+                vuBar.style.width = `${Math.min(100, Math.round(level * 100))}%`;
+            }
+        };
+
+        // 5. Bind User Interface Controls
+        this.bindUiEvents();
+
+        // 6. Register Service Worker for PWA
+        this.registerServiceWorker();
+
+        // 7. Start Heartbeat Timer (every 3 seconds)
+        this.startHeartbeatLoop();
+    }
+
+    bindNetworkEvents() {
+        // Connected
+        this.network.on('open', ({ room, name }) => {
+            const statusEl = document.getElementById('conn-status');
+            statusEl.className = 'status-pill online';
+            statusEl.innerHTML = '<span class="status-dot"></span> EN LÍNEA';
+
+            document.getElementById('room-badge').textContent = room;
+            this.updateAudioState(false, 'Canal listo • Sala ' + room);
+            console.log(`[App] Connected to Convoy Room [${room}] as ${name}`);
+        });
+
+        // Disconnected
+        this.network.on('close', () => {
+            const statusEl = document.getElementById('conn-status');
+            statusEl.className = 'status-pill offline';
+            statusEl.innerHTML = '<span class="status-dot"></span> RECONECTANDO...';
+            this.updateAudioState(false, 'Desconectado del servidor');
+        });
+
+        // Room Sync Snapshot (Received when joining room)
+        this.network.on('room_sync', (data) => {
+            console.log(`[App] Room Sync received: ${data.peers.length} active peers`);
+            this.peers.clear();
+            for (const peer of data.peers) {
+                this.peers.set(peer.userId, peer);
+                this.map.updatePeer(peer);
+            }
+            this.renderPeersList();
+        });
+
+        // Peer Joined
+        this.network.on('peer_joined', (data) => {
+            console.log(`[App] Peer joined room: ${data.name} (${data.userId})`);
+            const peer = {
+                userId: data.userId,
+                name: data.name,
+                lat: 0,
+                lng: 0,
+                bearing: 0,
+                speed: 0
+            };
+            this.peers.set(data.userId, peer);
+            this.renderPeersList();
+            this.showToast(`🚗 ${data.name} entró al convoy`);
+        });
+
+        // Peer Location Telemetry
+        this.network.on('location', (data) => {
+            let peer = this.peers.get(data.userId);
+            if (!peer) {
+                peer = { userId: data.userId, name: data.name };
+                this.peers.set(data.userId, peer);
+            }
+            peer.lat = data.lat;
+            peer.lng = data.lng;
+            peer.bearing = data.bearing;
+            peer.speed = data.speed;
+            peer.name = data.name;
+            peer.lastSeen = Date.now();
+
+            this.map.updatePeer(peer);
+            this.renderPeersList();
+        });
+
+        // Ephemeral Voice Streaming
+        this.network.on('voice', (data) => {
+            const { userId, name, audio, isEnd } = data;
+            const peer = this.peers.get(userId);
+
+            if (!isEnd) {
+                this.updateAudioState(true, `📻 Recibiendo de: ${name}`);
+                this.map.setPeerTalking(userId, true);
+                if (peer) peer.isTalking = true;
+            } else {
+                this.updateAudioState(false, 'Canal libre');
+                this.map.setPeerTalking(userId, false);
+                if (peer) peer.isTalking = false;
+            }
+
+            this.renderPeersList();
+
+            // Feed raw PCM into Web Audio playback engine
+            this.audio.playIncomingAudio(audio, isEnd);
+        });
+
+        // Peer Left
+        this.network.on('peer_left', (data) => {
+            console.log(`[App] Peer left room: ${data.name} (${data.userId})`);
+            this.peers.delete(data.userId);
+            this.map.removePeer(data.userId);
+            this.renderPeersList();
+            this.showToast(`👋 ${data.name} salió del convoy`);
+        });
+    }
+
+    bindUiEvents() {
+        const pttBtn = document.getElementById('ptt-button');
+
+        // Pointer / Touch events for Push-to-Talk (Phone & Desktop compatible)
+        const startPtt = async (e) => {
+            e.preventDefault();
+            if (this.audio.isTransmitting) return;
+
+            pttBtn.classList.add('transmitting');
+            document.getElementById('ptt-label').textContent = 'TRANSMITIENDO...';
+            this.updateAudioState(true, 'Transmitiendo voz al convoy');
+
+            try {
+                await this.audio.startTransmission((base64Chunk, isEnd) => {
+                    this.network.sendVoicePacket(
+                        Date.now().toString(),
+                        16000,
+                        base64Chunk,
+                        isEnd
+                    );
+                });
+            } catch (err) {
+                pttBtn.classList.remove('transmitting');
+                document.getElementById('ptt-label').textContent = 'MANTÉN PRESIONADO PARA HABLAR';
+                if (err.message === 'SECURE_CONTEXT_REQUIRED' || !window.isSecureContext) {
+                    this.updateAudioState(false, 'Requiere HTTPS para usar micrófono');
+                    this.showToast('🔒 Los navegadores exigen conexión segura HTTPS para activar el micrófono');
+                } else {
+                    this.updateAudioState(false, 'Permiso de micrófono requerido');
+                    this.showToast('⚠️ Activa el permiso de micrófono en tu navegador');
+                }
+            }
+        };
+
+        const stopPtt = (e) => {
+            e.preventDefault();
+            if (!this.audio.isTransmitting) return;
+
+            this.audio.stopTransmission();
+            pttBtn.classList.remove('transmitting');
+            document.getElementById('ptt-label').textContent = 'MANTÉN PRESIONADO PARA HABLAR';
+            this.updateAudioState(false, 'Canal libre');
+        };
+
+        pttBtn.addEventListener('mousedown', startPtt);
+        window.addEventListener('mouseup', stopPtt);
+
+        pttBtn.addEventListener('touchstart', startPtt, { passive: false });
+        window.addEventListener('touchend', stopPtt);
+        window.addEventListener('touchcancel', stopPtt);
+
+        // Keyboard Spacebar PTT shortcut for Central Desktop mode
+        let spacePressed = false;
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !spacePressed && e.target.tagName !== 'INPUT') {
+                spacePressed = true;
+                startPtt(e);
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space' && spacePressed && e.target.tagName !== 'INPUT') {
+                spacePressed = false;
+                stopPtt(e);
+            }
+        });
+
+        // Map Control Buttons
+        document.getElementById('btn-recenter').addEventListener('click', () => {
+            this.map.setFollowMode(true);
+        });
+
+        document.getElementById('btn-fit-convoy').addEventListener('click', () => {
+            this.map.fitAllVehicles();
+        });
+
+        document.getElementById('btn-toggle-layer').addEventListener('click', () => {
+            const style = this.map.toggleMapStyle();
+            this.showToast(style === 'satellite' ? '🛰️ Vista Satelital Activa' : '🗺️ Mapa Táctico Oscuro Activo');
+        });
+
+        // Drawer toggle (Drivers List)
+        const drawerToggle = document.getElementById('drawer-toggle');
+        const drawer = document.getElementById('convoy-drawer');
+        drawerToggle.addEventListener('click', () => {
+            drawer.classList.toggle('open');
+        });
+
+        // Settings Modal
+        const settingsModal = document.getElementById('settings-modal');
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            document.getElementById('input-name').value = this.userName;
+            document.getElementById('input-room').value = this.room;
+            document.getElementById('input-gps').checked = this.broadcastGps;
+            settingsModal.classList.add('visible');
+        });
+
+        document.getElementById('modal-close').addEventListener('click', () => {
+            settingsModal.classList.remove('visible');
+        });
+
+        document.getElementById('form-settings').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newName = document.getElementById('input-name').value.trim() || 'Central Web';
+            const newRoom = document.getElementById('input-room').value.trim() || 'CONVOY-1';
+            const newGps = document.getElementById('input-gps').checked;
+
+            this.userName = newName;
+            this.room = newRoom;
+            this.broadcastGps = newGps;
+
+            localStorage.setItem('convoy_user_name', newName);
+            localStorage.setItem('convoy_room', newRoom);
+            localStorage.setItem('convoy_broadcast_gps', newGps);
+
+            settingsModal.classList.remove('visible');
+            this.showToast('Configuración guardada. Reconectando...');
+
+            this.network.connect(null, this.room, null, this.userName);
+        });
+
+        // PWA Install Prompt (Android Chrome & iOS Safari)
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+        const installBtn = document.getElementById('btn-pwa-install');
+        const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+
+        if (!isStandalone && installBtn) {
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                this.deferredInstallPrompt = e;
+                installBtn.style.display = 'flex';
+                installBtn.onclick = async () => {
+                    this.deferredInstallPrompt.prompt();
+                    const { outcome } = await this.deferredInstallPrompt.userChoice;
+                    console.log('[PWA] User response to install:', outcome);
+                    installBtn.style.display = 'none';
+                    this.deferredInstallPrompt = null;
+                };
+            });
+
+            if (isIos) {
+                installBtn.style.display = 'flex';
+                installBtn.onclick = () => {
+                    this.showToast('📱 En Safari: toca el botón Compartir y elige "Agregar a la pantalla de inicio"');
+                };
+            }
+        }
+    }
+
+    startHeartbeatLoop() {
+        this.heartbeatTimer = setInterval(() => {
+            if (this.broadcastGps && this.network.isConnected && this.myCoords) {
+                this.network.sendLocation(
+                    this.myCoords.lat,
+                    this.myCoords.lng,
+                    this.myCoords.bearing,
+                    this.myCoords.speed
+                );
+            }
+        }, 3000);
+    }
+
+    updateAudioState(isActive, message) {
+        const audioBadge = document.getElementById('audio-state-badge');
+        const audioMsg = document.getElementById('audio-state-text');
+
+        if (isActive) {
+            audioBadge.classList.add('active');
+        } else {
+            audioBadge.classList.remove('active');
+        }
+        audioMsg.textContent = message;
+    }
+
+    renderPeersList() {
+        const container = document.getElementById('peers-list-content');
+        const countBadge = document.getElementById('convoy-count');
+        const total = this.peers.size;
+
+        countBadge.textContent = `${total} ${total === 1 ? 'vehículo' : 'vehículos'}`;
+
+        if (total === 0) {
+            container.innerHTML = `
+                <div class="empty-peers">
+                    <div class="radar-scan-icon"></div>
+                    <p>Esperando vehículos en sala [${this.room}]</p>
+                    <span class="subtext">Abre Convoy Auto en Android Auto o celular</span>
+                </div>
+            `;
+            return;
+        }
+
+        let html = '';
+        for (const peer of this.peers.values()) {
+            const speed = peer.speed || 0;
+            const isTalking = peer.isTalking;
+            const dist = this.myCoords && peer.lat && peer.lng ? 
+                (this.geo.haversineDistance(this.myCoords.lat, this.myCoords.lng, peer.lat, peer.lng) / 1000).toFixed(1) + ' km' : 
+                '-- km';
+
+            html += `
+                <div class="peer-card ${isTalking ? 'talking' : ''}">
+                    <div class="peer-header">
+                        <div class="peer-avatar">
+                            <span class="avatar-chevron" style="transform: rotate(${peer.bearing || 0}deg)">▲</span>
+                        </div>
+                        <div class="peer-info">
+                            <span class="peer-name">${peer.name}</span>
+                            <span class="peer-dist">📍 ${dist}</span>
+                        </div>
+                        <div class="peer-speed">${speed} <small>km/h</small></div>
+                    </div>
+                    ${isTalking ? '<div class="talking-wave-bar"><span></span><span></span><span></span></div>' : ''}
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    showToast(message) {
+        const toast = document.getElementById('app-toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add('visible');
+        setTimeout(() => toast.classList.remove('visible'), 3200);
+    }
+
+    registerServiceWorker() {
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('[SW] ServiceWorker registered:', reg.scope))
+                    .catch(err => console.warn('[SW] ServiceWorker registration failed:', err));
+            });
+        }
+    }
+}
+
+// Start app on DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+    window.app = new ConvoyApp();
+    window.app.init();
+});

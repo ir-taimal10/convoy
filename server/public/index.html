@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Convoy Central Command • PWA</title>
+    
+    <!-- PWA Settings -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#090D12">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Convoy">
+    <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+    <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg">
+
+    <!-- Fonts: Outfit (Tactical HUD) & Inter (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Leaflet Vector Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Custom Tactical Stylesheet -->
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- TOP COMMAND BAR -->
+        <header id="top-bar">
+            <div class="brand">
+                <div class="brand-radar"></div>
+                <div class="brand-text">
+                    <span class="title">CONVOY</span>
+                    <span class="subtitle">CENTRAL DISPATCH</span>
+                </div>
+            </div>
+
+            <div class="top-indicators">
+                <div id="conn-status" class="status-pill offline">
+                    <span class="status-dot"></span>
+                    <span>CONECTANDO</span>
+                </div>
+                <div class="room-pill">
+                    <span class="room-label">SALA</span>
+                    <span id="room-badge">CONVOY-1</span>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <button id="btn-pwa-install" class="icon-btn install-btn" style="display:none;" title="Instalar App en el Celular">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                    </svg>
+                    <span>Instalar</span>
+                </button>
+                <button id="drawer-toggle" class="icon-btn" title="Lista de Vehículos">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span id="convoy-count" class="count-badge">0</span>
+                </button>
+                <button id="btn-settings" class="icon-btn" title="Configurar Sala">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN MAP VIEWPORT -->
+        <main id="viewport-container">
+            <div id="tactical-map"></div>
+
+            <!-- TACTICAL HUD OVERLAY -->
+            <div id="tactical-hud">
+                <div class="hud-box">
+                    <span class="hud-label">VELOCIDAD</span>
+                    <span id="hud-speed" class="hud-val">0 km/h</span>
+                </div>
+                <div class="hud-box">
+                    <span class="hud-label">COORDENADAS</span>
+                    <span id="hud-coords" class="hud-val">Buscando GPS...</span>
+                </div>
+            </div>
+
+            <!-- FLOATING MAP CONTROLS -->
+            <div class="map-controls">
+                <button id="btn-recenter" class="map-btn" title="Centrar en mi ubicación">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="3"/>
+                        <line x1="12" y1="2" x2="12" y2="4"/>
+                        <line x1="12" y1="20" x2="12" y2="22"/>
+                        <line x1="2" y1="12" x2="4" y2="12"/>
+                        <line x1="20" y1="12" x2="22" y2="12"/>
+                    </svg>
+                </button>
+                <button id="btn-fit-convoy" class="map-btn" title="Ver todo el convoy">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 3 21 3 21 9"/>
+                        <polyline points="9 21 3 21 3 15"/>
+                        <line x1="21" y1="3" x2="14" y2="10"/>
+                        <line x1="3" y1="21" x2="10" y2="14"/>
+                    </svg>
+                </button>
+                <button id="btn-toggle-layer" class="map-btn" title="Alternar Mapa Oscuro / Satélite">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                        <polyline points="2 17 12 22 22 17"/>
+                        <polyline points="2 12 12 17 22 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- CONVOY DRIVERS DRAWER -->
+            <aside id="convoy-drawer">
+                <div class="drawer-header">
+                    <h3>Vehículos en Convoy</h3>
+                </div>
+                <div id="peers-list-content">
+                    <!-- Populated dynamically by JS -->
+                </div>
+            </aside>
+        </main>
+
+        <!-- BOTTOM AUDIO & PTT CONTROLLER -->
+        <footer id="bottom-controller">
+            <!-- Audio Channel State Banner -->
+            <div id="audio-state-badge" class="audio-state">
+                <div class="audio-state-indicator">
+                    <span class="wave-bar bar-1"></span>
+                    <span class="wave-bar bar-2"></span>
+                    <span class="wave-bar bar-3"></span>
+                </div>
+                <span id="audio-state-text">Canal listo • Esperando radio</span>
+            </div>
+
+            <!-- Push-to-Talk Big Tactile Button -->
+            <div class="ptt-container">
+                <button id="ptt-button" class="ptt-trigger" type="button">
+                    <div class="ptt-glow"></div>
+                    <div class="ptt-inner">
+                        <div class="ptt-mic-icon">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="23"/>
+                                <line x1="8" y1="23" x2="16" y2="23"/>
+                            </svg>
+                        </div>
+                        <span id="ptt-label">MANTÉN PRESIONADO PARA HABLAR</span>
+                        <div class="ptt-vu-meter">
+                            <div id="ptt-vu-bar"></div>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </footer>
+
+        <!-- SETTINGS MODAL -->
+        <div id="settings-modal" class="modal-overlay">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2>⚙️ Configuración del Convoy</h2>
+                    <button id="modal-close" class="modal-close-btn">&times;</button>
+                </div>
+                <form id="form-settings">
+                    <div class="form-group">
+                        <label for="input-name">Nombre / Identificador de Central:</label>
+                        <input type="text" id="input-name" required placeholder="ej. Central Bogotá, Piloto Móvil">
+                    </div>
+                    <div class="form-group">
+                        <label for="input-room">Código de Sala Compartida:</label>
+                        <input type="text" id="input-room" required placeholder="ej. CONVOY-1">
+                        <small>Usa el mismo código en Android Auto y tus compañeros para enlazarse.</small>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" id="input-gps" checked>
+                            <span>Transmitir mi posición GPS al convoy</span>
+                        </label>
+                        <small>Desactívalo si estás en una computadora fija de monitoreo.</small>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn-primary">Guardar y Conectar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- APP TOAST NOTIFICATIONS -->
+        <div id="app-toast"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Main Module Application -->
+    <script type="module" src="/js/app.js"></script>
+</body>
+</html>

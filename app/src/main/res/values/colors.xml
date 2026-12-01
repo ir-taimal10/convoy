@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark Waze / Google Maps inspired automotive palette -->
+    <color name="primary">#00E676</color>
+    <color name="primary_dark">#00B0FF</color>
+    <color name="accent_ptt">#FF1744</color>
+    <color name="accent_ptt_glow">#FF5252</color>
+
+    <color name="map_bg_dark">#12161A</color>
+    <color name="map_road_arterial">#232A31</color>
+    <color name="map_road_highway">#3A4550</color>
+    <color name="map_water">#0D1B2A</color>
+    <color name="map_parks">#15241C</color>
+
+    <color name="user_pin">#00E5FF</color>
+    <color name="peer_pin_1">#FFAB00</color>
+    <color name="peer_pin_2">#E040FB</color>
+    <color name="peer_pin_3">#00E676</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="car_surface_dark">#1E232A</color>
+    <color name="text_secondary">#9E9E9E</color>
+</resources>
