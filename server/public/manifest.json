@@ -1,14 +1,14 @@
 {
-  "name": "Convoy Central Command",
+  "name": "Convoy",
   "short_name": "Convoy",
   "id": "/",
-  "description": "Central de Monitoreo en Vivo y Radio PTT Efímero para Convoy Auto",
+  "description": "Central de flota, radio PTT y caja para tractomulas Convoy",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#090D12",
-  "theme_color": "#090D12",
+  "background_color": "#202124",
+  "theme_color": "#202124",
   "categories": ["navigation", "communication", "utilities"],
   "icons": [
     {

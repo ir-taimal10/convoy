@@ -1,24 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="192" height="192">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#090D12"/>
-      <stop offset="50%" stop-color="#141C24"/>
-      <stop offset="100%" stop-color="#090D12"/>
-    </linearGradient>
-    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#00E5FF"/>
-      <stop offset="100%" stop-color="#00B0FF"/>
+    <linearGradient id="wazeBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#33CCFF"/>
+      <stop offset="100%" stop-color="#0099FF"/>
     </linearGradient>
   </defs>
-
-  <rect width="512" height="512" rx="110" fill="url(#bgGrad)"/>
-  <rect width="504" height="504" x="4" y="4" rx="106" fill="none" stroke="#00E5FF" stroke-opacity="0.25" stroke-width="4"/>
-
-  <circle cx="256" cy="256" r="180" fill="none" stroke="#00E5FF" stroke-opacity="0.12" stroke-width="3"/>
-  <circle cx="256" cy="256" r="120" fill="none" stroke="#00E5FF" stroke-opacity="0.18" stroke-width="3"/>
-  <circle cx="256" cy="256" r="60" fill="none" stroke="#00E5FF" stroke-opacity="0.25" stroke-width="3"/>
-
-  <polygon points="256,160 310,290 256,260 202,290" fill="url(#cyanGrad)"/>
-  <circle cx="256" cy="256" r="14" fill="#00E676"/>
-  <circle cx="256" cy="256" r="6" fill="#FFFFFF"/>
+  <circle cx="64" cy="64" r="60" fill="url(#wazeBg)" stroke="#FFFFFF" stroke-width="4"/>
+  <rect x="21" y="46" width="7" height="20" rx="3.5" fill="#1E293B"/>
+  <rect x="100" y="46" width="7" height="20" rx="3.5" fill="#1E293B"/>
+  <path d="M40 24 C40 19, 88 19, 88 24 L92 38 L36 38 Z" fill="#FECA14" stroke="#1E293B" stroke-width="3"/>
+  <rect x="31" y="36" width="66" height="52" rx="12" fill="#F08000" stroke="#1E293B" stroke-width="3.5"/>
+  <rect x="37" y="42" width="54" height="20" rx="6" fill="#1E293B"/>
+  <path d="M41 46 L55 46 L46 58 L41 58 Z" fill="#33CCFF" opacity="0.38"/>
+  <rect x="44" y="67" width="40" height="15" rx="4" fill="#22262D" stroke="#1E293B" stroke-width="2"/>
+  <line x1="49" y1="71" x2="79" y2="71" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
+  <line x1="49" y1="75" x2="79" y2="75" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
+  <line x1="49" y1="79" x2="79" y2="79" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="38" cy="75" r="4.5" fill="#FECA14"/>
+  <circle cx="90" cy="75" r="4.5" fill="#FECA14"/>
+  <rect x="28" y="85" width="72" height="10" rx="5" fill="#CBD5E1" stroke="#1E293B" stroke-width="3"/>
+  <rect x="32" y="94" width="14" height="12" rx="4" fill="#111317"/>
+  <rect x="82" y="94" width="14" height="12" rx="4" fill="#111317"/>
 </svg>

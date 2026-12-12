@@ -23,6 +23,9 @@ import androidx.core.content.ContextCompat
 import com.convoy.auto.BuildConfig
 import com.convoy.auto.ConvoyApp
 import com.convoy.auto.R
+import com.convoy.auto.cash.CashSheetsController
+import com.convoy.auto.cash.CashSummary
+import com.convoy.auto.cash.CopFormatter
 import com.convoy.auto.databinding.ActivityMainBinding
 import com.convoy.auto.map.ConvoyMapArtwork
 import com.convoy.auto.map.FavoritePlace
@@ -38,6 +41,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
     private lateinit var binding: ActivityMainBinding
     private val hub = ConvoyApp.instance.hub
     private val audioManager = ConvoyApp.instance.audioManager
+    private val cashSheetsController = CashSheetsController(this, hub) { openSideMenu() }
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -160,31 +164,22 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
             showSettingsDialog()
         }
 
-        val phase2Listener = View.OnClickListener { view ->
+        binding.menuScheduleTrip.setOnClickListener {
             closeSideMenu()
-            val label = when (view.id) {
-                R.id.menuScheduleTrip -> "Programar un viaje"
-                R.id.menuRegisterIncome -> "Registrar ingreso"
-                R.id.menuRegisterExpense -> "Registrar gasto"
-                else -> "Movimientos"
-            }
-            WazeSheetHelper.show(this, title = label, showBack = true, onBack = {
-                openSideMenu()
-            }) { dialog, body ->
-                body.addView(TextView(this).apply {
-                    text = "Este módulo financiero (caja, facturas con foto para declaración de renta y conciliación con Central) forma parte de la Fase 2 del plan."
-                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-                    textSize = 15f
-                })
-                body.addView(WazeSheetHelper.pillButton(this, "Entendido") {
-                    dialog.dismiss()
-                })
-            }
+            cashSheetsController.showScheduleTripSheet()
         }
-        binding.menuScheduleTrip.setOnClickListener(phase2Listener)
-        binding.menuRegisterIncome.setOnClickListener(phase2Listener)
-        binding.menuRegisterExpense.setOnClickListener(phase2Listener)
-        binding.menuMovements.setOnClickListener(phase2Listener)
+        binding.menuRegisterIncome.setOnClickListener {
+            closeSideMenu()
+            cashSheetsController.showRegisterMovementSheet(isIncome = true)
+        }
+        binding.menuRegisterExpense.setOnClickListener {
+            closeSideMenu()
+            cashSheetsController.showRegisterMovementSheet(isIncome = false)
+        }
+        binding.menuMovements.setOnClickListener {
+            closeSideMenu()
+            cashSheetsController.showMovementsSheet()
+        }
     }
 
     private fun setupCarConnectionObserver() {
@@ -707,6 +702,15 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
 
     override fun onFavoritePlacesUpdated(places: List<FavoritePlace>) {
         runOnUiThread { binding.mapView.invalidate() }
+    }
+
+    override fun onCashSummaryUpdated(summary: CashSummary) {
+        runOnUiThread {
+            binding.tvCashOnBoard.text = CopFormatter.format(summary.cashOnBoard)
+            val syncSuffix = if (summary.pendingSyncCount > 0) " • ${summary.pendingSyncCount} por sync" else ""
+            val tripPrefix = summary.activeTrip?.let { "${it.routeLabel} • " } ?: ""
+            binding.tvTripSpent.text = "${tripPrefix}Gastado en viaje: ${CopFormatter.format(summary.tripSpent)}$syncSuffix"
+        }
     }
 
     override fun onPeerTransmissionStateChanged(peer: ConvoyPeer, isTalking: Boolean) {}

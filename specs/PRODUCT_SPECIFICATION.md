@@ -195,7 +195,7 @@ Además del mapa táctico y la radio PTT que ya existen en la PWA, la Central in
   * Selector de avatar (*triángulo por defecto + 4 tractomulas* vectoriales) e ícono de app **Convoy** (tractomula frontal Waze).
   * Identificación por **Placa o PIN**, sala pública `GENERAL` por defecto + `Crear Convoy Privado` + ajuste avanzado de URL del servidor.
   * Globos de sitios de interés globales (5 categorías con íconos estilo casa Waze).
-* **Fase 2 (Módulo de Caja, Viajes, Facturas y Central Web con Exportación a Google Sheets) — ⏭️ Siguiente:**
-  * Persistencia en SQLite + subida/almacenamiento de fotos de facturas + cola offline en el móvil.
-  * Flujos completos de *Programar un viaje*, *Registrar ingreso*, *Registrar gasto* (con foto), *Movimientos* paginados de a 10 y *Dinero a bordo / Gastado en viaje* usando `WazeSheetHelper`.
-  * **Central Web App** renovada: mapa en vivo + cuentas de todos los móviles + giros/reposiciones + cierre/liquidación de viajes + visor de facturas + **exportación de reportes para Google Sheets**.
+* **Fase 2 (Módulo de Caja, Viajes, Facturas, Central Web en Vite + D3 v7 y Exportación a Google Sheets) — ✅ Implementada:**
+  * Persistencia en SQLite (`node:sqlite` en `server/data/convoy.db`), almacenamiento de fotos de facturas (`ReceiptStorage.js`) y cola offline-first en SQLite del móvil (`ConvoyLocalLedger.kt` + `ConvoyCashClient.kt`) con idempotencia por `clientTempId`.
+  * Flujos completos de *Programar viaje*, *Registrar ingreso*, *Registrar gasto* (cámara con `FileProvider` o galería), *Movimientos* paginados de a 10 y *Dinero a bordo / Gastado en viaje* usando `WazeSheetHelper`.
+  * **Central Web App (Vite + D3 v7 en `central-web/`):** mapa en vivo con globos y avatares sincronizados, botón PTT idéntico al móvil, tablero de flota/cajas (`+ Girar`, `+ Viaje`, `Liquidar`), visor de facturas, gráficas D3 por conductor (*Gasto respecto al tiempo* con banda gris de predicción y *Top categorías*) y **exportación CSV/TSV lista para Google Sheets** (`GET /api/central/export`).

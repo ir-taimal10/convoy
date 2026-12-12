@@ -234,3 +234,18 @@ Para la vista cenital del mapa y el selector estilo Waze (*"Icono de vehículo"*
 | **Menús, Drawer y Modales (Sheets)** | **Todos** ocupan el **100% del ancho**, van alineados arriba a **`0dp`** debajo de la barra de estado, usan fondo `#202124` con **esquinas superiores redondeadas (`24dp`)** y cabecera `[←] Título [✕]`, inputs `#22262D`, divisores `#2E3440` y botones píldora. Ver detalle en [UI_CONVENTIONS.md](file:///Users/Ivan/DV/android-auto/specs/UI_CONVENTIONS.md). |
 | **Central Web / PWA** | Misma paleta (`#202124`, `#22262D`, `#33CCFF`, `#00D664`, `#FE5F55`), mapa oscuro OpenStreetMap con filtro Waze Night y tarjetas modulares *Block by Block* para conciliación de caja y descarga de facturas. |
 | **Android Auto (Consola)** | Solo elementos esenciales de conducción (mapa vectorial de alto contraste, vehículos con avatares/ondas de voz, acción rápida PTT y contador de amigos), cumpliendo límites de distracción al volante de Google Car App Library. |
+
+---
+
+## 6. Arquitectura Frontend y Gráficas Interactivas en Central (Vite + D3 v7)
+
+El frontend de Central vive en `central-web/` (**Vite**) y compila directamente a `server/public/`. Para analítica financiera por conductor se usa **D3 v7** (`d3` + `import 'd3-transition'` reteniendo `d3.transition` para evitar *tree-shaking* de `Selection.prototype.transition`):
+
+1. **Gráfica de Gasto Respecto al Tiempo (`ExpenseTimeChart`):**
+   * **Franja gris de predicción / corredor esperado:** área suavizada (`d3.curveMonotoneX`, `rgba(145, 145, 150, 0.24)`).
+   * **Línea sólida de valor real:** trazo `#33CCFF` dentro del corredor y `#FE5F55` fuera de banda mediante `clipPath` con `fill-rule="evenodd"`, acompañada de barras sutiles y *crosshair* con tooltip COP.
+   * **Eje temporal legible:** espaciado inteligente en las etiquetas del eje X para evitar solapamientos al final del rango.
+2. **Torta / Dona por Categorías (`CategoryDonutChart`):**
+   * Anillo con `padAngle(0.045)` y `cornerRadius(6)`, contador central `#N CATEGORÍAS` y leyenda derecha con barra vertical de color y monto COP en `tabular-nums`.
+   * Microinteracción bidireccional: al tocar o pasar el cursor sobre un arco o fila de leyenda, se expande el segmento (`+6px`), se atenúan los demás (`opacity: 0.35`) y el centro muestra `% + categoría + COP`.
+   * Paleta fija por categoría: `Combustible` (`#F08000`), `Peaje` (`#33CCFF`), `Alimentación` (`#FECA14`), `Alojamiento` (`#9D4EDD`), `Mantenimiento` (`#00D664`), `Otros` (`#7C93B0`).

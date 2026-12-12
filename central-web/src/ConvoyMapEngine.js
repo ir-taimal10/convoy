@@ -9,12 +9,15 @@
  * 4. Handling map controls (auto-centering, follow mode, zoom).
  */
 
+import { renderPlaceBalloonSvg, renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
+
 export class ConvoyMapEngine {
     constructor(containerId) {
         this.containerId = containerId;
         this.map = null;
         this.myMarker = null;
         this.peerMarkers = new Map(); // Map<userId, { marker, el, peerData }>
+        this.placeMarkers = new Map(); // Map<placeId, marker>
         this.rangeRings = [];
         this.isFollowMode = true;
         this.currentCenter = [3.3655, -76.5206]; // Default to current region
@@ -65,6 +68,33 @@ export class ConvoyMapEngine {
         if (enabled && this.currentCenter) {
             this.map.panTo(this.currentCenter, { animate: true });
         }
+    }
+
+    renderFavoritePlaces(places = []) {
+        if (!this.map) return;
+        for (const marker of this.placeMarkers.values()) {
+            this.map.removeLayer(marker);
+        }
+        this.placeMarkers.clear();
+        for (const place of places) {
+            this.addFavoritePlace(place);
+        }
+    }
+
+    addFavoritePlace(place) {
+        if (!this.map || !place || !place.placeId) return;
+        if (this.placeMarkers.has(place.placeId)) return;
+
+        const balloon = renderPlaceBalloonSvg(place.category, 38);
+        const icon = L.divIcon({
+            className: 'convoy-place-pin',
+            html: `<div title="${place.title || balloon.label}" style="display:flex;align-items:center;justify-content:center;">${balloon.svg}</div>`,
+            iconSize: [38, 50],
+            iconAnchor: [19, 48]
+        });
+        const marker = L.marker([place.lat, place.lng], { icon }).addTo(this.map);
+        marker.bindPopup(`<b>${place.title}</b><br>${balloon.label}<br>${place.note || ''}<br><small>Por ${place.createdBy || 'Conductor'}</small>`);
+        this.placeMarkers.set(place.placeId, marker);
     }
 
     toggleMapStyle() {
@@ -126,19 +156,27 @@ export class ConvoyMapEngine {
         if (!entry) {
             const icon = L.divIcon({
                 className: `custom-vehicle-marker peer-vehicle peer-${userId}`,
-                html: this.createPeerIconHtml(name, bearing, speed, color, isTalking),
+                html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId),
                 iconSize: [48, 48],
                 iconAnchor: [24, 24]
             });
             const marker = L.marker([lat, lng], { icon }).addTo(this.map);
-            entry = { marker, peerData: peer };
+            entry = { marker, peerData: { ...peer } };
             this.peerMarkers.set(userId, entry);
         } else {
+            const avatarChanged = peer.avatarId && peer.avatarId !== entry.peerData?.avatarId;
             entry.marker.setLatLng([lat, lng]);
-            entry.peerData = peer;
+            entry.peerData = { ...peer };
 
             const el = entry.marker.getElement();
-            if (el) {
+            if (avatarChanged) {
+                entry.marker.setIcon(L.divIcon({
+                    className: `custom-vehicle-marker peer-vehicle peer-${userId}`,
+                    html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId),
+                    iconSize: [48, 48],
+                    iconAnchor: [24, 24]
+                }));
+            } else if (el) {
                 const wrap = el.querySelector('.vehicle-wrap');
                 if (wrap) wrap.style.transform = `rotate(${bearing}deg)`;
 
@@ -219,12 +257,12 @@ export class ConvoyMapEngine {
         this.rangeRings.push(ring500, ring1000);
     }
 
-    createPeerIconHtml(name, bearing, speed, color, isTalking) {
+    createPeerIconHtml(name, bearing, speed, color, isTalking, avatarId = 'triangle') {
         return `
             <div class="talk-wave-ring wave-1"></div>
             <div class="talk-wave-ring wave-2"></div>
-            <div class="vehicle-wrap" style="transform: rotate(${bearing}deg)">
-                <div class="vehicle-arrow" style="border-bottom-color: ${color}"></div>
+            <div class="vehicle-wrap" style="transform: rotate(${bearing}deg); display:flex; align-items:center; justify-content:center;">
+                ${renderVehicleAvatarSvg(avatarId, 38)}
             </div>
             <div class="vehicle-badge" style="border-left-color: ${color}">
                 <span class="badge-dot" style="background: ${color}"></span>

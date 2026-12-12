@@ -190,6 +190,7 @@ class ConvoyWebSocketClient(
                     if (isRealModeEnabled) {
                         hub.clearSimulatedPeers()
                     }
+                    hub.cashClient.onServerConnected()
                 }
 
                 override fun onMessage(ws: WebSocket, text: String) {
@@ -357,7 +358,7 @@ class ConvoyWebSocketClient(
         })
     }
 
-    private fun getHttpBaseUrl(): String {
+    fun getHttpBaseUrl(): String {
         return serverUrl
             .replace("^ws://".toRegex(RegexOption.IGNORE_CASE), "http://")
             .replace("^wss://".toRegex(RegexOption.IGNORE_CASE), "https://")
@@ -436,6 +437,9 @@ class ConvoyWebSocketClient(
                 "place_added" -> {
                     val placeObj = json.optJSONObject("place") ?: return
                     parseFavoritePlace(placeObj)?.let { hub.addOrUpdateFavoritePlace(it) }
+                }
+                "cash_sync", "cash_updated" -> {
+                    hub.cashClient.onServerCashPush(json)
                 }
                 "peer_joined" -> {
                     val peerId = json.optString("userId")
