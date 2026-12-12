@@ -39,7 +39,7 @@ class WebService {
     handleRequest(req, res) {
         // CORS Headers
         res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
         if (req.method === 'OPTIONS') {
@@ -59,9 +59,48 @@ class WebService {
                 : {};
             res.end(JSON.stringify({
                 status: 'online',
-                app: 'Convoy Auto & Central PWA',
+                app: 'Convoy Radio & Central PWA',
                 stats
             }, null, 2));
+            return;
+        }
+
+        // 1b. Global Favorite Places API
+        if (pathname === '/api/places') {
+            if (req.method === 'GET' && this.apiDelegate?.listPlaces) {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ places: this.apiDelegate.listPlaces() }));
+                return;
+            }
+            if (req.method === 'POST' && this.apiDelegate?.addPlace) {
+                this.readJsonBody(req, (err, body) => {
+                    if (err) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ error: err.message }));
+                        return;
+                    }
+                    try {
+                        const place = this.apiDelegate.addPlace(body);
+                        res.writeHead(201, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ place }));
+                    } catch (e) {
+                        res.writeHead(400, { 'Content-Type': 'application/json' });
+                        res.end(JSON.stringify({ error: e.message }));
+                    }
+                });
+                return;
+            }
+        }
+
+        // 1c. Paginated Room Participants API: /api/rooms/:roomId/participants?page=1&limit=15
+        const participantsMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/participants$/);
+        if (participantsMatch && req.method === 'GET' && this.apiDelegate?.getParticipantsPaginated) {
+            const roomId = decodeURIComponent(participantsMatch[1]);
+            const page = parsedUrl.searchParams.get('page') || 1;
+            const limit = parsedUrl.searchParams.get('limit') || 15;
+            const result = this.apiDelegate.getParticipantsPaginated(roomId, page, limit);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify(result));
             return;
         }
 
@@ -112,6 +151,25 @@ class WebService {
             }
         });
         stream.pipe(res);
+    }
+
+    readJsonBody(req, callback) {
+        let raw = '';
+        req.on('data', (chunk) => {
+            raw += chunk;
+            if (raw.length > 1e6) {
+                req.destroy();
+                callback(new Error('Payload too large'));
+            }
+        });
+        req.on('end', () => {
+            try {
+                callback(null, raw ? JSON.parse(raw) : {});
+            } catch (e) {
+                callback(new Error('Invalid JSON'));
+            }
+        });
+        req.on('error', (err) => callback(err));
     }
 }
 

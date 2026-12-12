@@ -60,11 +60,15 @@ class PttAudioManager(
             ) {
                 mainHandler.post {
                     if (isTalking) {
-                        requestCarAudioFocus()
-                        SoundEffects.playPttStartChirp()
+                        if (!hub.isAudioMuted) {
+                            requestCarAudioFocus()
+                            SoundEffects.playPttStartChirp()
+                        }
                         onPeerVoiceActiveListener?.invoke(peer.name, true)
                     } else {
-                        SoundEffects.playRogerBeep()
+                        if (!hub.isAudioMuted) {
+                            SoundEffects.playRogerBeep()
+                        }
                         onPeerVoiceActiveListener?.invoke(peer.name, false)
                         abandonCarAudioFocus()
                     }
@@ -72,6 +76,7 @@ class PttAudioManager(
             }
 
             override fun onIncomingAudioPacket(packet: PttAudioPacket) {
+                if (hub.isAudioMuted) return
                 playEphemeralAudioPacket(packet)
             }
 

@@ -2,10 +2,20 @@ package com.convoy.auto.phone
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Dialog
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Canvas
+import android.graphics.Color
 import android.os.Bundle
+import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.car.app.connection.CarConnection
@@ -14,9 +24,14 @@ import com.convoy.auto.BuildConfig
 import com.convoy.auto.ConvoyApp
 import com.convoy.auto.R
 import com.convoy.auto.databinding.ActivityMainBinding
+import com.convoy.auto.map.ConvoyMapArtwork
+import com.convoy.auto.map.FavoritePlace
+import com.convoy.auto.map.PlaceCategory
+import com.convoy.auto.map.VehicleAvatar
 import com.convoy.auto.network.ConvoyPeer
 import com.convoy.auto.network.ConvoyRealtimeHub
 import com.convoy.auto.network.ConvoyWebSocketClient
+import com.convoy.auto.ptt.PttAudioPacket
 
 class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
 
@@ -30,6 +45,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         val recordGranted = permissions[Manifest.permission.RECORD_AUDIO] == true
         val locationGranted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true
 
+        updatePermissionsButtonVisibility()
         if (recordGranted && locationGranted) {
             Toast.makeText(this, "Permisos de micrófono y ubicación listos", Toast.LENGTH_SHORT).show()
             ConvoyApp.instance.locationTracker.startTracking()
@@ -41,44 +57,134 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // 1. Bind live map view on the phone
+        // 1. Bind live Waze-styled map view
         binding.mapView.bindHub(hub)
+        binding.mapView.onMapLongPressListener = { lat, lng ->
+            showAddFavoritePlaceDialog(lat, lng)
+        }
+        binding.mapView.onFavoritePlaceTappedListener = { place ->
+            showPlaceDetailDialog(place)
+        }
         hub.addListener(this)
 
-        // 2. Start GPS Tracking if permission already granted or request
+        // 2. Start GPS Tracking if granted or request
         if (hasPermissions()) {
             ConvoyApp.instance.locationTracker.startTracking()
         } else {
             requestRequiredPermissions()
         }
+        updatePermissionsButtonVisibility()
 
-        // 3. Observe Android Auto connection state dynamically
+        // 3. Observe Android Auto connection state
         setupCarConnectionObserver()
 
-        // 4. Setup Push-to-Talk touch listener & permissions
+        // 4. Setup Push-to-Talk & Map controls
         setupPttTouchButton()
-        setupPermissionsButton()
-
-        // 5. Setup Convoy Room Connect
-        binding.btnConnectRoom.setOnClickListener {
-            showRoomConnectDialog()
-        }
-        binding.tvAudioState.text = "Convoy • Sala [${hub.wsClient.roomCode}] • ${hub.wsClient.serverUrl}"
+        setupTopAndBottomControls()
+        setupDrawerMenu()
+        refreshDrawerProfile()
+        refreshMuteIcon()
+        refreshStatusPills()
 
         // 5. Listen to incoming PTT voice events
         audioManager.onPeerVoiceActiveListener = { peerName, isActive ->
             runOnUiThread {
                 if (isActive) {
-                    binding.tvAudioState.text = "📻 Recibiendo voz efímera de: $peerName"
-                    binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.accent_ptt))
+                    binding.tvAudioState.text = "📻 $peerName hablando"
+                    binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.ptt_coral))
                 } else {
-                    val count = hub.getPeers().size
-                    binding.tvAudioState.text = if (count > 0) "Convoy en línea • $count amigos en radio" else "Convoy en línea • Sala [${hub.wsClient.roomCode}]"
-                    binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.white))
+                    refreshStatusPills()
                 }
             }
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (binding.sideDrawer.visibility == View.VISIBLE) {
+                    closeSideMenu()
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    private fun openSideMenu() {
+        refreshDrawerProfile()
+        binding.sideDrawer.visibility = View.VISIBLE
+    }
+
+    private fun closeSideMenu() {
+        binding.sideDrawer.visibility = View.GONE
+    }
+
+    private fun setupTopAndBottomControls() {
+        binding.btnDrawerMenu.setOnClickListener {
+            openSideMenu()
+        }
+        binding.btnCloseDrawer.setOnClickListener {
+            closeSideMenu()
+        }
+        binding.btnAudioChannels.setOnClickListener {
+            showQuickActionsDialog()
+        }
+        binding.btnMuteAudio.setOnClickListener {
+            hub.setAudioMuted(!hub.isAudioMuted)
+            refreshMuteIcon()
+            val msg = if (hub.isAudioMuted) "Radio silenciada" else "Radio activa"
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+        binding.tvRoomCountBadge.setOnClickListener {
+            showPaginatedParticipantsDialog(page = 1)
+        }
+        binding.btnRecenter.setOnClickListener {
+            binding.mapView.recenterOnUser()
+            Toast.makeText(this, "Centrado en tu vehículo", Toast.LENGTH_SHORT).show()
+        }
+        binding.tvStreetPill.setOnClickListener {
+            showSettingsDialog(showBack = false, onBack = null)
+        }
+        binding.btnPermissions.setOnClickListener {
+            requestRequiredPermissions()
+        }
+    }
+
+    private fun setupDrawerMenu() {
+        binding.btnViewProfile.setOnClickListener {
+            closeSideMenu()
+            showSettingsDialog()
+        }
+        binding.menuSettings.setOnClickListener {
+            closeSideMenu()
+            showSettingsDialog()
+        }
+
+        val phase2Listener = View.OnClickListener { view ->
+            closeSideMenu()
+            val label = when (view.id) {
+                R.id.menuScheduleTrip -> "Programar un viaje"
+                R.id.menuRegisterIncome -> "Registrar ingreso"
+                R.id.menuRegisterExpense -> "Registrar gasto"
+                else -> "Movimientos"
+            }
+            WazeSheetHelper.show(this, title = label, showBack = true, onBack = {
+                openSideMenu()
+            }) { dialog, body ->
+                body.addView(TextView(this).apply {
+                    text = "Este módulo financiero (caja, facturas con foto para declaración de renta y conciliación con Central) forma parte de la Fase 2 del plan."
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                    textSize = 15f
+                })
+                body.addView(WazeSheetHelper.pillButton(this, "Entendido") {
+                    dialog.dismiss()
+                })
+            }
+        }
+        binding.menuScheduleTrip.setOnClickListener(phase2Listener)
+        binding.menuRegisterIncome.setOnClickListener(phase2Listener)
+        binding.menuRegisterExpense.setOnClickListener(phase2Listener)
+        binding.menuMovements.setOnClickListener(phase2Listener)
     }
 
     private fun setupCarConnectionObserver() {
@@ -86,19 +192,14 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         carConnection.type.observe(this) { connectionType ->
             runOnUiThread {
                 when (connectionType) {
-                    CarConnection.CONNECTION_TYPE_NOT_CONNECTED -> {
-                        binding.tvModeBadge.text = "📱 Modo Celular (Desconectado del vehículo)"
-                        binding.tvModeBadge.setTextColor(ContextCompat.getColor(this, R.color.primary))
-                    }
                     CarConnection.CONNECTION_TYPE_PROJECTION -> {
-                        binding.tvModeBadge.text = "🚗 Conectado a Android Auto (Pantalla del coche activa)"
-                        binding.tvModeBadge.setTextColor(ContextCompat.getColor(this, R.color.primary_dark))
+                        binding.tvAudioState.text = "🚗 Android Auto activo • ${hub.wsClient.roomCode}"
                         com.convoy.auto.service.ConvoyForegroundService.start(this)
                     }
                     CarConnection.CONNECTION_TYPE_NATIVE -> {
-                        binding.tvModeBadge.text = "🏎️ Android Automotive OS (Consola integrada)"
-                        binding.tvModeBadge.setTextColor(ContextCompat.getColor(this, R.color.primary_dark))
+                        binding.tvAudioState.text = "🏎️ Consola nativa • ${hub.wsClient.roomCode}"
                     }
+                    else -> refreshStatusPills()
                 }
             }
         }
@@ -109,34 +210,23 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         binding.btnPhonePtt.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    com.convoy.auto.diagnostic.ConvoyLogger.i(
-                        com.convoy.auto.diagnostic.ConvoyLogger.SYS_PTT,
-                        "PHONE_DOWN",
-                        "PTT button touched on phone display"
-                    )
                     if (hasPermissions()) {
                         audioManager.startPttTransmission()
-                        binding.btnPhonePtt.text = "¡Transmitiendo voz al convoy! (Suelta para enviar)"
-                        binding.btnPhonePtt.setBackgroundColor(
-                            ContextCompat.getColor(this, R.color.accent_ptt)
-                        )
+                        binding.btnPhonePtt.backgroundTintList =
+                            ContextCompat.getColorStateList(this, R.color.ptt_coral)
+                        binding.tvAudioState.text = "🎙️ Transmitiendo a ${hub.wsClient.roomCode}..."
+                        binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.ptt_coral))
                     } else {
                         requestRequiredPermissions()
                     }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    com.convoy.auto.diagnostic.ConvoyLogger.i(
-                        com.convoy.auto.diagnostic.ConvoyLogger.SYS_PTT,
-                        "PHONE_UP",
-                        "PTT button released on phone display"
-                    )
                     if (audioManager.isTransmitting()) {
                         audioManager.stopPttTransmission()
-                        binding.btnPhonePtt.text = "Mantén presionado para hablar (PTT)"
-                        binding.btnPhonePtt.setBackgroundColor(
-                            ContextCompat.getColor(this, R.color.accent_ptt_glow)
-                        )
+                        binding.btnPhonePtt.backgroundTintList =
+                            ContextCompat.getColorStateList(this, R.color.ptt_crimson)
+                        refreshStatusPills()
                     }
                     true
                 }
@@ -145,10 +235,33 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         }
     }
 
-    private fun setupPermissionsButton() {
-        binding.btnPermissions.setOnClickListener {
-            requestRequiredPermissions()
+    private fun refreshDrawerProfile() {
+        binding.tvDrawerInitials.text = hub.getInitials()
+        binding.tvDrawerName.text = hub.myUserName
+        val idPart = when {
+            hub.myPlate.isNotBlank() -> "Placa ${hub.myPlate}"
+            hub.myPin.isNotBlank() -> "PIN ${hub.myPin}"
+            else -> "Sin placa/PIN"
         }
+        val avatarLabel = VehicleAvatar.fromId(hub.myAvatarId).displayName
+        binding.tvDrawerPlate.text = "$idPart • $avatarLabel"
+    }
+
+    private fun refreshMuteIcon() {
+        binding.btnMuteAudio.setImageResource(
+            if (hub.isAudioMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+        )
+    }
+
+    private fun refreshStatusPills() {
+        binding.tvAudioState.text = "${hub.wsClient.roomCode} • ${hub.getPeers().size} en ruta"
+        binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.white))
+        binding.tvStreetPill.text = hub.wsClient.roomCode
+        binding.tvRoomCountBadge.text = hub.totalRoomParticipants.toString()
+    }
+
+    private fun updatePermissionsButtonVisibility() {
+        binding.btnPermissions.visibility = if (hasPermissions()) View.GONE else View.VISIBLE
     }
 
     private fun hasPermissions(): Boolean {
@@ -167,70 +280,413 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         )
     }
 
-    private fun showRoomConnectDialog() {
-        val layout = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(50, 40, 50, 10)
-        }
+    private fun showQuickActionsDialog() {
+        val options = listOf(
+            "📍  Marcar sitio de interés aquí" to { showAddFavoritePlaceDialog(hub.myLatitude, hub.myLongitude) },
+            "🚛  Icono de vehículo (Avatar)" to { showVehicleAvatarPickerDialog(showBack = true, onBack = { showQuickActionsDialog() }) {} },
+            "👥  Participantes en sala (${hub.totalRoomParticipants})" to { showPaginatedParticipantsDialog(1, showBack = true) },
+            "⚙️  Ajustes de Perfil, Sala y Servidor" to { showSettingsDialog(showBack = true, onBack = { showQuickActionsDialog() }) }
+        )
 
-        val etName = android.widget.EditText(this).apply {
-            hint = "Tu Nombre (ej. Ivan, Carlos, Sofia)"
-            setText(hub.myUserName)
-        }
-        val etRoom = android.widget.EditText(this).apply {
-            hint = "Código de Convoy (ej. CONVOY-1)"
-            setText(hub.wsClient.roomCode)
-        }
-        val etServer = android.widget.EditText(this).apply {
-            hint = "IP o URL (ej. 190.66.84.199 o wss://...)"
-            setText(hub.wsClient.serverUrl)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
-        }
-
-        val btnDefaultServer = android.widget.Button(this).apply {
-            text = "Usar default (${BuildConfig.DEFAULT_SERVER_URL})"
-            textSize = 11f
-            setOnClickListener {
-                etServer.setText(BuildConfig.DEFAULT_SERVER_URL)
+        WazeSheetHelper.show(this, title = "Convoy • Sala ${hub.wsClient.roomCode}") { dialog, body ->
+            options.forEachIndexed { index, (label, action) ->
+                val row = TextView(this).apply {
+                    text = label
+                    setTextColor(Color.WHITE)
+                    textSize = 16f
+                    setPadding(
+                        WazeSheetHelper.dp(this@MainActivity, 4),
+                        WazeSheetHelper.dp(this@MainActivity, 16),
+                        WazeSheetHelper.dp(this@MainActivity, 4),
+                        WazeSheetHelper.dp(this@MainActivity, 16)
+                    )
+                    setOnClickListener {
+                        dialog.dismiss()
+                        action()
+                    }
+                }
+                body.addView(row)
+                if (index < options.lastIndex) {
+                    body.addView(WazeSheetHelper.divider(this))
+                }
             }
         }
+    }
 
-        layout.addView(android.widget.TextView(this).apply { text = "Tu Nombre de Piloto:" })
-        layout.addView(etName)
-        layout.addView(android.widget.TextView(this).apply { text = "Código de Sala Compartida:" })
-        layout.addView(etRoom)
-        layout.addView(android.widget.TextView(this).apply { text = "IP o URL del Servidor Relay:" })
-        layout.addView(etServer)
-        layout.addView(btnDefaultServer)
+    private fun showVehicleAvatarPickerDialog(
+        showBack: Boolean = true,
+        onBack: (() -> Unit)? = null,
+        onPicked: (VehicleAvatar) -> Unit
+    ) {
+        val currentAvatar = VehicleAvatar.fromId(hub.myAvatarId)
+        WazeSheetHelper.show(this, title = "Icono de vehículo", showBack = showBack, onBack = onBack) { dialog, body ->
+            VehicleAvatar.entries.forEachIndexed { index, avatar ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(
+                        WazeSheetHelper.dp(this@MainActivity, 8),
+                        WazeSheetHelper.dp(this@MainActivity, 12),
+                        WazeSheetHelper.dp(this@MainActivity, 8),
+                        WazeSheetHelper.dp(this@MainActivity, 12)
+                    )
+                    setBackgroundColor(
+                        if (avatar == currentAvatar) Color.parseColor("#2A3544") else Color.TRANSPARENT
+                    )
+                }
 
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("👥 Conectar con Amigos Reales")
-            .setMessage("Ingresa solo la IP (usa puerto 8090 por defecto) o la URL completa ws:// / wss://. Se guarda automáticamente para el celular y Android Auto.")
-            .setView(layout)
-            .setPositiveButton("Conectar") { _, _ ->
+                val preview = AvatarPreviewView(this, avatar).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        WazeSheetHelper.dp(this@MainActivity, 48),
+                        WazeSheetHelper.dp(this@MainActivity, 48)
+                    )
+                }
+                val textCol = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginStart = WazeSheetHelper.dp(this@MainActivity, 16)
+                    }
+                }
+                textCol.addView(TextView(this).apply {
+                    text = avatar.displayName
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                })
+                textCol.addView(TextView(this).apply {
+                    text = avatar.subtitle
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                    textSize = 12f
+                })
+
+                row.addView(preview)
+                row.addView(textCol)
+                row.setOnClickListener {
+                    hub.saveAvatarId(avatar.id)
+                    refreshDrawerProfile()
+                    onPicked(avatar)
+                    Toast.makeText(this, "Avatar: ${avatar.displayName}", Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                }
+                body.addView(row)
+                if (index < VehicleAvatar.entries.lastIndex) {
+                    body.addView(WazeSheetHelper.divider(this))
+                }
+            }
+        }
+    }
+
+    private fun showAddFavoritePlaceDialog(lat: Double, lng: Double) {
+        val categories = PlaceCategory.entries
+        var selectedCategory = categories[0]
+
+        WazeSheetHelper.show(this, title = "Marcar sitio de interés") { dialog, body ->
+            body.addView(TextView(this).apply {
+                text = "Visible en el mapa para todos • ${String.format("%.5f, %.5f", lat, lng)}"
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.waze_cyan))
+                textSize = 12f
+            })
+
+            body.addView(WazeSheetHelper.label(this, "Categoría del globo"))
+            val catRows = mutableListOf<LinearLayout>()
+            fun refreshCategorySelection() {
+                catRows.forEachIndexed { idx, row ->
+                    val selected = categories[idx] == selectedCategory
+                    row.setBackgroundColor(if (selected) Color.parseColor("#2A3544") else Color.TRANSPARENT)
+                }
+            }
+            categories.forEach { cat ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(
+                        WazeSheetHelper.dp(this@MainActivity, 12),
+                        WazeSheetHelper.dp(this@MainActivity, 12),
+                        WazeSheetHelper.dp(this@MainActivity, 12),
+                        WazeSheetHelper.dp(this@MainActivity, 12)
+                    )
+                }
+                val dot = View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        WazeSheetHelper.dp(this@MainActivity, 14),
+                        WazeSheetHelper.dp(this@MainActivity, 14)
+                    )
+                    background = ContextCompat.getDrawable(this@MainActivity, R.drawable.bg_waze_circle)
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(cat.colorHex))
+                }
+                val tv = TextView(this).apply {
+                    text = cat.displayName
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    setPadding(WazeSheetHelper.dp(this@MainActivity, 12), 0, 0, 0)
+                }
+                row.addView(dot)
+                row.addView(tv)
+                row.setOnClickListener {
+                    selectedCategory = cat
+                    refreshCategorySelection()
+                }
+                catRows.add(row)
+                body.addView(row)
+                body.addView(WazeSheetHelper.divider(this))
+            }
+            refreshCategorySelection()
+
+            body.addView(WazeSheetHelper.label(this, "Nombre del sitio"))
+            val etTitle = WazeSheetHelper.input(this, "Ej. Parador El Camino")
+            body.addView(etTitle)
+
+            body.addView(WazeSheetHelper.label(this, "Nota opcional"))
+            val etNote = WazeSheetHelper.input(this, "Ej. Parqueadero amplio para tractomulas")
+            body.addView(etNote)
+
+            body.addView(WazeSheetHelper.pillButton(this, "Publicar globo para todos", R.color.waze_green) {
+                val title = etTitle.text.toString().trim().ifEmpty { selectedCategory.displayName }
+                val note = etNote.text.toString().trim()
+                hub.wsClient.sendAddPlace(selectedCategory, title, note, lat, lng)
+                Toast.makeText(this, "Sitio publicado: $title", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            })
+        }
+    }
+
+    private fun showPlaceDetailDialog(place: FavoritePlace) {
+        val distMeters = FloatArray(1)
+        android.location.Location.distanceBetween(
+            hub.myLatitude, hub.myLongitude,
+            place.latitude, place.longitude,
+            distMeters
+        )
+        val distLabel = if (distMeters[0] >= 1000f) {
+            String.format("%.1f km", distMeters[0] / 1000f)
+        } else {
+            "${distMeters[0].toInt()} m"
+        }
+
+        WazeSheetHelper.show(this, title = place.title) { dialog, body ->
+            body.addView(TextView(this).apply {
+                text = place.category.displayName
+                setTextColor(Color.parseColor(place.category.colorHex))
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            })
+            body.addView(TextView(this).apply {
+                text = "Distancia: $distLabel  •  Marcado por ${place.createdBy}"
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                textSize = 13f
+                setPadding(0, WazeSheetHelper.dp(this@MainActivity, 6), 0, WazeSheetHelper.dp(this@MainActivity, 10))
+            })
+            if (place.note.isNotBlank()) {
+                body.addView(TextView(this).apply {
+                    text = place.note
+                    setTextColor(Color.WHITE)
+                    textSize = 15f
+                    setPadding(0, 0, 0, WazeSheetHelper.dp(this@MainActivity, 12))
+                })
+            }
+            body.addView(WazeSheetHelper.pillButton(this, "Cerrar", R.color.waze_slate, R.color.white) {
+                dialog.dismiss()
+            })
+        }
+    }
+
+    private fun showPaginatedParticipantsDialog(page: Int, showBack: Boolean = false) {
+        lateinit var loadingDialog: Dialog
+        loadingDialog = WazeSheetHelper.show(
+            this,
+            title = "Participantes • ${hub.wsClient.roomCode}",
+            showBack = showBack,
+            onBack = { showQuickActionsDialog() }
+        ) { _, body ->
+            body.addView(TextView(this).apply {
+                text = "Cargando página $page..."
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                textSize = 14f
+            })
+        }
+
+        hub.wsClient.fetchParticipantsPage(page = page, limit = 10) { result ->
+            if (!loadingDialog.isShowing) return@fetchParticipantsPage
+            loadingDialog.dismiss()
+
+            if (result == null) {
+                val localList = mutableListOf("${hub.myUserName} (Tú)")
+                hub.getPeers().forEach { p ->
+                    val tag = if (p.plate.isNotBlank()) " [${p.plate}]" else ""
+                    localList.add("${p.name}$tag • ${p.speedKmH} km/h")
+                }
+                WazeSheetHelper.show(this, title = "Participantes (${localList.size})") { _, body ->
+                    localList.forEachIndexed { idx, line ->
+                        body.addView(TextView(this).apply {
+                            text = line
+                            setTextColor(Color.WHITE)
+                            textSize = 15f
+                            setPadding(0, WazeSheetHelper.dp(this@MainActivity, 12), 0, WazeSheetHelper.dp(this@MainActivity, 12))
+                        })
+                        if (idx < localList.lastIndex) body.addView(WazeSheetHelper.divider(this))
+                    }
+                }
+                return@fetchParticipantsPage
+            }
+
+            WazeSheetHelper.show(
+                this,
+                title = "Sala ${result.room} (${result.total}) • Pág ${result.page}/${result.totalPages}",
+                showBack = showBack,
+                onBack = { showQuickActionsDialog() }
+            ) { dialog, body ->
+                if (result.participants.isEmpty()) {
+                    body.addView(TextView(this).apply {
+                        text = "No hay participantes conectados todavía."
+                        setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                        textSize = 14f
+                    })
+                } else {
+                    result.participants.forEachIndexed { index, item ->
+                        val num = (result.page - 1) * 10 + index + 1
+                        val avatar = VehicleAvatar.fromId(item.avatarId)
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(0, WazeSheetHelper.dp(this@MainActivity, 10), 0, WazeSheetHelper.dp(this@MainActivity, 10))
+                        }
+                        row.addView(AvatarPreviewView(this, avatar).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                WazeSheetHelper.dp(this@MainActivity, 38),
+                                WazeSheetHelper.dp(this@MainActivity, 38)
+                            )
+                        })
+                        val col = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                marginStart = WazeSheetHelper.dp(this@MainActivity, 12)
+                            }
+                        }
+                        val platePart = if (item.plate.isNotBlank()) " • ${item.plate}" else ""
+                        col.addView(TextView(this).apply {
+                            text = "$num. ${item.name}$platePart"
+                            setTextColor(Color.WHITE)
+                            textSize = 15f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        })
+                        col.addView(TextView(this).apply {
+                            text = "${avatar.displayName} • ${item.speed} km/h"
+                            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                            textSize = 12f
+                        })
+                        row.addView(col)
+                        body.addView(row)
+                        if (index < result.participants.lastIndex) {
+                            body.addView(WazeSheetHelper.divider(this))
+                        }
+                    }
+                }
+
+                if (result.page > 1) {
+                    body.addView(WazeSheetHelper.pillButton(this, "◀ Página anterior", R.color.waze_slate, R.color.white) {
+                        dialog.dismiss()
+                        showPaginatedParticipantsDialog(result.page - 1, showBack)
+                    })
+                }
+                if (result.page < result.totalPages) {
+                    body.addView(WazeSheetHelper.pillButton(this, "Siguiente página ▶") {
+                        dialog.dismiss()
+                        showPaginatedParticipantsDialog(result.page + 1, showBack)
+                    })
+                }
+            }
+        }
+    }
+
+    private fun showSettingsDialog(
+        showBack: Boolean = true,
+        onBack: (() -> Unit)? = { openSideMenu() }
+    ) {
+        var chosenAvatar = VehicleAvatar.fromId(hub.myAvatarId)
+
+        WazeSheetHelper.show(this, title = "Ajustes", showBack = showBack, onBack = onBack) { dialog, body ->
+            body.addView(WazeSheetHelper.label(this, "Nombre del conductor"))
+            val etName = WazeSheetHelper.input(this, "Ej. Iván Ricardo", hub.myUserName)
+            body.addView(etName)
+
+            body.addView(WazeSheetHelper.label(this, "Placa del vehículo (o usa PIN abajo)"))
+            val etPlate = WazeSheetHelper.input(this, "Ej. WXY123", hub.myPlate)
+            body.addView(etPlate)
+
+            body.addView(WazeSheetHelper.label(this, "PIN de conductor"))
+            val etPin = WazeSheetHelper.input(this, "Ej. 4521", hub.myPin)
+            body.addView(etPin)
+
+            lateinit var btnPickAvatar: com.google.android.material.button.MaterialButton
+            btnPickAvatar = WazeSheetHelper.pillButton(
+                this,
+                "Icono de vehículo: ${chosenAvatar.displayName}",
+                R.color.waze_slate,
+                R.color.waze_cyan
+            ) {
+                showVehicleAvatarPickerDialog(showBack = true) { picked ->
+                    chosenAvatar = picked
+                    btnPickAvatar.text = "Icono de vehículo: ${picked.displayName}"
+                }
+            }
+            body.addView(btnPickAvatar)
+
+            body.addView(WazeSheetHelper.label(this, "Sala de Convoy (GENERAL pública por defecto)"))
+            val etRoom = WazeSheetHelper.input(this, "GENERAL o código privado", hub.wsClient.roomCode)
+            body.addView(etRoom)
+
+            body.addView(WazeSheetHelper.pillButton(this, "Sala Pública", R.color.waze_slate, R.color.white) {
+                etRoom.setText("GENERAL")
+            })
+            body.addView(WazeSheetHelper.pillButton(this, "Crear Convoy Privado", R.color.waze_purple, R.color.white) {
+                etRoom.setText("PRIV-" + (1000..9999).random())
+            })
+
+            val advancedContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+            }
+            advancedContainer.addView(WazeSheetHelper.label(this, "URL / IP del servidor (Opción avanzada)"))
+            val etServer = WazeSheetHelper.input(
+                this,
+                "IP o URL (ej. 190.66.84.199)",
+                hub.wsClient.serverUrl,
+                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+            )
+            advancedContainer.addView(etServer)
+            advancedContainer.addView(
+                WazeSheetHelper.pillButton(this, "Usar default (${BuildConfig.DEFAULT_SERVER_URL})", R.color.waze_slate, R.color.waze_yellow) {
+                    etServer.setText(BuildConfig.DEFAULT_SERVER_URL)
+                }
+            )
+
+            body.addView(WazeSheetHelper.pillButton(this, "Opción avanzada: URL del server", R.color.waze_slate, R.color.text_secondary) {
+                advancedContainer.visibility =
+                    if (advancedContainer.visibility == View.GONE) View.VISIBLE else View.GONE
+            })
+            body.addView(advancedContainer)
+
+            body.addView(WazeSheetHelper.pillButton(this, "Guardar", R.color.waze_cyan, R.color.waze_elevated) {
                 val name = etName.text.toString().trim().ifEmpty { "Piloto" }
-                val room = etRoom.text.toString().trim().ifEmpty { "CONVOY-1" }
+                val plate = etPlate.text.toString().trim()
+                val pin = etPin.text.toString().trim()
+                val room = etRoom.text.toString().trim().ifEmpty { "GENERAL" }
                 val rawServer = etServer.text.toString().trim().ifEmpty { BuildConfig.DEFAULT_SERVER_URL }
                 val normalizedServer = ConvoyWebSocketClient.normalizeServerUrl(rawServer)
                 val isCustom = normalizedServer != ConvoyWebSocketClient.normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL)
 
-                hub.saveUserName(name)
+                hub.saveDriverProfile(name, plate, pin, chosenAvatar.id)
                 hub.wsClient.saveConnectionSettings(normalizedServer, room, isCustomServer = isCustom)
                 hub.wsClient.isRealModeEnabled = true
                 hub.clearSimulatedPeers()
                 hub.wsClient.connect(normalizedServer, room)
 
-                binding.tvModeBadge.text = "🟢 Sala [$room] • $name"
-                binding.tvAudioState.text = "Conectado a $normalizedServer [$room]"
-                android.widget.Toast.makeText(this, "Guardado: $normalizedServer [$room]", android.widget.Toast.LENGTH_SHORT).show()
-            }
-            .setNeutralButton("Modo Demo Simulado") { _, _ ->
-                hub.wsClient.isRealModeEnabled = false
-                hub.wsClient.disconnect()
-                android.widget.Toast.makeText(this, "Modo de prueba simulado activo", android.widget.Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
+                refreshDrawerProfile()
+                refreshStatusPills()
+                Toast.makeText(this, "Conectado a [$room] como $name", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            })
+        }
     }
 
     override fun onDestroy() {
@@ -240,18 +696,46 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
 
     // Hub Callbacks
     override fun onPeersUpdated(peers: List<ConvoyPeer>) {
+        runOnUiThread { refreshStatusPills() }
+    }
+
+    override fun onRoomCountUpdated(count: Int) {
         runOnUiThread {
-            binding.tvConvoyCount.text = "${peers.size} amigos cerca"
+            binding.tvRoomCountBadge.text = count.toString()
         }
+    }
+
+    override fun onFavoritePlacesUpdated(places: List<FavoritePlace>) {
+        runOnUiThread { binding.mapView.invalidate() }
     }
 
     override fun onPeerTransmissionStateChanged(peer: ConvoyPeer, isTalking: Boolean) {}
 
-    override fun onIncomingAudioPacket(packet: com.convoy.auto.ptt.PttAudioPacket) {}
+    override fun onIncomingAudioPacket(packet: PttAudioPacket) {}
 
     override fun onMyLocationUpdated(lat: Double, lng: Double, bearing: Float) {
         runOnUiThread {
-            binding.tvSpeed.text = "${hub.mySpeedKmH} km/h"
+            binding.tvSpeed.text = "${hub.mySpeedKmH}"
+        }
+    }
+
+    private class AvatarPreviewView(
+        context: Context,
+        private val avatar: VehicleAvatar
+    ) : View(context) {
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            ConvoyMapArtwork.drawVehicleAvatar(
+                canvas = canvas,
+                cx = width / 2f,
+                cy = height / 2f,
+                bearing = 0f,
+                avatar = avatar,
+                isTalking = false,
+                pulsePhase = 0f,
+                scale = 1.15f,
+                isSelf = false
+            )
         }
     }
 }

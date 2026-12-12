@@ -13,10 +13,12 @@ const path = require('path');
 const RoomManager = require('./src/RoomManager');
 const VoiceRelayService = require('./src/VoiceRelayService');
 const TelemetryService = require('./src/TelemetryService');
+const PlaceService = require('./src/PlaceService');
 const WebService = require('./src/WebService');
 
 const PORT = process.env.PORT || 8090;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
 
 // Format all console logs with local timestamp
 const originalLog = console.log;
@@ -30,8 +32,9 @@ console.warn = (...args) => originalWarn(`[${getTimestamp()}]`, ...args);
 
 // Initialize Core Services (Dependency Injection - SOLID)
 const roomManager = new RoomManager();
+const placeService = new PlaceService(DATA_DIR);
 const voiceRelayService = new VoiceRelayService(roomManager);
-const telemetryService = new TelemetryService(roomManager);
+const telemetryService = new TelemetryService(roomManager, placeService);
 
 // Web Service for Progressive Web App (PWA) and Diagnostics
 const webService = new WebService(PUBLIC_DIR, {
@@ -39,8 +42,16 @@ const webService = new WebService(PUBLIC_DIR, {
         ...roomManager.getStats(),
         ...voiceRelayService.getStats(),
         ...telemetryService.getStats(),
+        ...placeService.getStats(),
         connectedSockets: wss.clients.size
-    })
+    }),
+    listPlaces: () => placeService.listPlaces(),
+    addPlace: (payload) => {
+        const place = placeService.addPlace(payload);
+        roomManager.broadcastAll({ type: 'place_added', place });
+        return place;
+    },
+    getParticipantsPaginated: (roomId, page, limit) => roomManager.getParticipantsPaginated(roomId, page, limit)
 });
 
 // HTTP Server
@@ -68,6 +79,12 @@ wss.on('connection', (ws) => {
                 case 'voice':
                     voiceRelayService.handleVoicePacket(ws, data);
                     break;
+
+                case 'add_place': {
+                    const place = placeService.addPlace(data);
+                    roomManager.broadcastAll({ type: 'place_added', place });
+                    break;
+                }
 
                 case 'ping':
                     ws.send(JSON.stringify({ type: 'pong', timestamp: Date.now() }));
