@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import com.convoy.auto.BuildConfig
 import com.convoy.auto.ptt.PttAudioPacket
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -20,6 +21,44 @@ class ConvoyWebSocketClient(
     private val hub: ConvoyRealtimeHub,
     private val context: Context? = null
 ) {
+    companion object {
+        private const val PREFS_NAME = "convoy_settings"
+        private const val KEY_SERVER_URL = "server_url"
+        private const val KEY_ROOM_CODE = "room_code"
+        private const val KEY_HAS_CUSTOM_SERVER = "has_custom_server_url"
+        private const val DEFAULT_PORT = 8090
+
+        fun normalizeServerUrl(raw: String): String {
+            val trimmed = raw.trim().trimEnd('/')
+            if (trimmed.isEmpty()) return BuildConfig.DEFAULT_SERVER_URL
+
+            val schemeNormalized = trimmed
+                .replace("^http://".toRegex(RegexOption.IGNORE_CASE), "ws://")
+                .replace("^https://".toRegex(RegexOption.IGNORE_CASE), "wss://")
+
+            val withScheme = if (
+                schemeNormalized.startsWith("ws://", ignoreCase = true) ||
+                schemeNormalized.startsWith("wss://", ignoreCase = true)
+            ) {
+                schemeNormalized
+            } else {
+                "ws://$schemeNormalized"
+            }
+
+            if (withScheme.startsWith("ws://", ignoreCase = true)) {
+                val remainder = withScheme.substring(5)
+                val slashIdx = remainder.indexOf('/')
+                val authority = if (slashIdx >= 0) remainder.substring(0, slashIdx) else remainder
+                val path = if (slashIdx >= 0) remainder.substring(slashIdx) else ""
+                if (authority.isNotEmpty() && !authority.contains(':')) {
+                    return "ws://$authority:$DEFAULT_PORT$path"
+                }
+            }
+            return withScheme
+        }
+    }
+
+    private val prefs = context?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .build()
@@ -28,9 +67,35 @@ class ConvoyWebSocketClient(
     private var isConnected = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    var serverUrl: String = "ws://191.111.230.40:8090"
-    var roomCode: String = "CONVOY-1"
+    var serverUrl: String = loadInitialServerUrl()
+    var roomCode: String = prefs?.getString(KEY_ROOM_CODE, "CONVOY-1") ?: "CONVOY-1"
     var isRealModeEnabled: Boolean = true
+
+    private fun loadInitialServerUrl(): String {
+        val defaultUrl = normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL)
+        val hasCustom = prefs?.getBoolean(KEY_HAS_CUSTOM_SERVER, false) == true
+        if (!hasCustom) return defaultUrl
+        val saved = prefs?.getString(KEY_SERVER_URL, null)
+        return if (saved.isNullOrBlank()) defaultUrl else normalizeServerUrl(saved)
+    }
+
+    fun saveConnectionSettings(url: String, room: String, isCustomServer: Boolean = true) {
+        val normalized = normalizeServerUrl(url)
+        val cleanRoom = room.trim().ifEmpty { "CONVOY-1" }
+        serverUrl = normalized
+        roomCode = cleanRoom
+        prefs?.edit()
+            ?.putString(KEY_SERVER_URL, normalized)
+            ?.putString(KEY_ROOM_CODE, cleanRoom)
+            ?.putBoolean(KEY_HAS_CUSTOM_SERVER, isCustomServer)
+            ?.apply()
+    }
+
+    fun resetToDefaultServerUrl(): String {
+        val defaultUrl = normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL)
+        saveConnectionSettings(defaultUrl, roomCode, isCustomServer = false)
+        return defaultUrl
+    }
 
     init {
         // Automatically reconnect on network change (e.g., Wi-Fi -> 4G/5G mobile data during driving)
@@ -81,17 +146,8 @@ class ConvoyWebSocketClient(
     fun connect(url: String = serverUrl, room: String = roomCode) {
         disconnect()
 
-        val normalized = url.trim()
-            .replace("^http://".toRegex(RegexOption.IGNORE_CASE), "ws://")
-            .replace("^https://".toRegex(RegexOption.IGNORE_CASE), "wss://")
-            .trimEnd('/')
-
-        serverUrl = if (normalized.startsWith("ws://") || normalized.startsWith("wss://")) {
-            normalized
-        } else {
-            "ws://$normalized"
-        }
-        roomCode = room
+        serverUrl = normalizeServerUrl(url)
+        roomCode = room.trim().ifEmpty { "CONVOY-1" }
 
         com.convoy.auto.diagnostic.ConvoyLogger.i(
             com.convoy.auto.diagnostic.ConvoyLogger.SYS_NET,
@@ -249,11 +305,11 @@ class ConvoyWebSocketClient(
                     val peerId = json.getString("userId")
                     if (peerId == hub.myUserId) return
 
-                    val senderName = json.getString("name")
+                    val senderName = json.optString("name", "Piloto")
                     val packetId = json.optString("packetId", System.currentTimeMillis().toString())
                     val sampleRate = json.optInt("sampleRate", 16000)
-                    val base64 = json.getString("audio")
-                    val bytes = Base64.decode(base64, Base64.NO_WRAP)
+                    val base64 = json.optString("audio", "")
+                    val bytes = if (base64.isNotEmpty()) Base64.decode(base64, Base64.NO_WRAP) else ByteArray(0)
                     val isEnd = json.optBoolean("isEnd", false)
 
                     val packet = PttAudioPacket(

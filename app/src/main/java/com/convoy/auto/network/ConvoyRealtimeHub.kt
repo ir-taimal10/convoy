@@ -117,28 +117,51 @@ class ConvoyRealtimeHub(private val context: Context) {
         }
     }
 
+    private val peerTalkingTimeoutRunnables = java.util.concurrent.ConcurrentHashMap<String, Runnable>()
+
     fun onIncomingRealAudio(peerId: String, name: String, packet: PttAudioPacket) {
         val peer = peers.find { it.id == peerId }
-        peer?.isTalking = true
+        val wasTalking = peer?.isTalking == true
+
+        // Cancel any pending idle timeout for this peer
+        peerTalkingTimeoutRunnables.remove(peerId)?.let { mainHandler.removeCallbacks(it) }
+
         mainHandler.post {
-            if (peer != null) {
+            if (peer != null && !wasTalking && !packet.isEndOfTransmission) {
+                peer.isTalking = true
                 for (listener in listeners) {
                     listener.onPeerTransmissionStateChanged(peer, true)
                 }
             }
-            for (listener in listeners) {
-                listener.onIncomingAudioPacket(packet)
+            if (packet.audioData.isNotEmpty() || packet.isEndOfTransmission) {
+                for (listener in listeners) {
+                    listener.onIncomingAudioPacket(packet)
+                }
             }
         }
+
         if (packet.isEndOfTransmission) {
             mainHandler.postDelayed({
-                peer?.isTalking = false
-                if (peer != null) {
+                if (peer != null && peer.isTalking) {
+                    peer.isTalking = false
                     for (listener in listeners) {
                         listener.onPeerTransmissionStateChanged(peer, false)
                     }
                 }
-            }, 400)
+            }, 350)
+        } else {
+            // Safety timeout in case an isEnd packet is lost over mobile data
+            val timeoutRunnable = Runnable {
+                if (peer != null && peer.isTalking) {
+                    peer.isTalking = false
+                    for (listener in listeners) {
+                        listener.onPeerTransmissionStateChanged(peer, false)
+                    }
+                }
+                peerTalkingTimeoutRunnables.remove(peerId)
+            }
+            peerTalkingTimeoutRunnables[peerId] = timeoutRunnable
+            mainHandler.postDelayed(timeoutRunnable, 700)
         }
     }
 

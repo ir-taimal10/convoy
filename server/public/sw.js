@@ -2,7 +2,7 @@
  * Convoy PWA - Service Worker
  */
 
-const CACHE_NAME = 'convoy-central-v3';
+const CACHE_NAME = 'convoy-central-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

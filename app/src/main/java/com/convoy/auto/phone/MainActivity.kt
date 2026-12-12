@@ -10,11 +10,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.car.app.connection.CarConnection
 import androidx.core.content.ContextCompat
+import com.convoy.auto.BuildConfig
 import com.convoy.auto.ConvoyApp
 import com.convoy.auto.R
 import com.convoy.auto.databinding.ActivityMainBinding
 import com.convoy.auto.network.ConvoyPeer
 import com.convoy.auto.network.ConvoyRealtimeHub
+import com.convoy.auto.network.ConvoyWebSocketClient
 
 class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
 
@@ -61,6 +63,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         binding.btnConnectRoom.setOnClickListener {
             showRoomConnectDialog()
         }
+        binding.tvAudioState.text = "Convoy • Sala [${hub.wsClient.roomCode}] • ${hub.wsClient.serverUrl}"
 
         // 5. Listen to incoming PTT voice events
         audioManager.onPeerVoiceActiveListener = { peerName, isActive ->
@@ -179,34 +182,47 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
             setText(hub.wsClient.roomCode)
         }
         val etServer = android.widget.EditText(this).apply {
-            hint = "Servidor Relay WebSocket"
+            hint = "IP o URL (ej. 190.66.84.199 o wss://...)"
             setText(hub.wsClient.serverUrl)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+
+        val btnDefaultServer = android.widget.Button(this).apply {
+            text = "Usar default (${BuildConfig.DEFAULT_SERVER_URL})"
+            textSize = 11f
+            setOnClickListener {
+                etServer.setText(BuildConfig.DEFAULT_SERVER_URL)
+            }
         }
 
         layout.addView(android.widget.TextView(this).apply { text = "Tu Nombre de Piloto:" })
         layout.addView(etName)
         layout.addView(android.widget.TextView(this).apply { text = "Código de Sala Compartida:" })
         layout.addView(etRoom)
-        layout.addView(android.widget.TextView(this).apply { text = "Servidor Relay WebSocket:" })
+        layout.addView(android.widget.TextView(this).apply { text = "IP o URL del Servidor Relay:" })
         layout.addView(etServer)
+        layout.addView(btnDefaultServer)
 
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("👥 Conectar con Amigos Reales")
-            .setMessage("Usa el mismo código de sala con tus amigos para verse en el mapa en vivo y hablar por radio PTT efímero.")
+            .setMessage("Ingresa solo la IP (usa puerto 8090 por defecto) o la URL completa ws:// / wss://. Se guarda automáticamente para el celular y Android Auto.")
             .setView(layout)
             .setPositiveButton("Conectar") { _, _ ->
                 val name = etName.text.toString().trim().ifEmpty { "Piloto" }
                 val room = etRoom.text.toString().trim().ifEmpty { "CONVOY-1" }
-                val server = etServer.text.toString().trim().ifEmpty { "ws://191.111.230.40:8090" }
+                val rawServer = etServer.text.toString().trim().ifEmpty { BuildConfig.DEFAULT_SERVER_URL }
+                val normalizedServer = ConvoyWebSocketClient.normalizeServerUrl(rawServer)
+                val isCustom = normalizedServer != ConvoyWebSocketClient.normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL)
 
                 hub.saveUserName(name)
+                hub.wsClient.saveConnectionSettings(normalizedServer, room, isCustomServer = isCustom)
                 hub.wsClient.isRealModeEnabled = true
                 hub.clearSimulatedPeers()
-                hub.wsClient.connect(server, room)
+                hub.wsClient.connect(normalizedServer, room)
 
                 binding.tvModeBadge.text = "🟢 Sala [$room] • $name"
-                binding.tvAudioState.text = "Conectado a sala real $room. Esperando amigos..."
-                android.widget.Toast.makeText(this, "Conectado a sala $room como $name", android.widget.Toast.LENGTH_SHORT).show()
+                binding.tvAudioState.text = "Conectado a $normalizedServer [$room]"
+                android.widget.Toast.makeText(this, "Guardado: $normalizedServer [$room]", android.widget.Toast.LENGTH_SHORT).show()
             }
             .setNeutralButton("Modo Demo Simulado") { _, _ ->
                 hub.wsClient.isRealModeEnabled = false
