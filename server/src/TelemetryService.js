@@ -8,9 +8,10 @@
  */
 
 class TelemetryService {
-    constructor(roomManager, placeService = null) {
+    constructor(roomManager, placeService = null, accountingService = null) {
         this.roomManager = roomManager;
         this.placeService = placeService;
+        this.accountingService = accountingService;
         this.totalLocationUpdates = 0;
     }
 
@@ -30,14 +31,30 @@ class TelemetryService {
             return;
         }
 
+        const role = (data.role || '').toUpperCase() === 'CENTRAL' ? 'CENTRAL' : 'DRIVER';
         const { roomId, peerState, snapshot, totalInRoom } = this.roomManager.join(rawRoom, userId, name, ws, {
             plate: data.plate || '',
             pin: data.pin || '',
             avatarId: data.avatarId || 'triangle',
-            vehicleType: data.vehicleType || 'Tractomula'
+            vehicleType: data.vehicleType || 'Tractomula',
+            role
         });
 
-        // 1. Send room snapshot + global favorite places to joining client
+        if (this.accountingService && role !== 'CENTRAL') {
+            try {
+                this.accountingService.upsertDriver({
+                    driverId: userId,
+                    name: peerState.name,
+                    plate: peerState.plate,
+                    pin: peerState.pin,
+                    avatarId: peerState.avatarId
+                });
+            } catch (e) {
+                console.error('[TelemetryService] Driver upsert error:', e.message);
+            }
+        }
+
+        // 1. Send room snapshot + global favorite places + cash summary to joining client
         if (ws.readyState === 1) {
             ws.send(JSON.stringify({
                 type: 'room_sync',
@@ -51,6 +68,15 @@ class TelemetryService {
                 ws.send(JSON.stringify({
                     type: 'places_sync',
                     places: this.placeService.listPlaces()
+                }));
+            }
+
+            if (this.accountingService && role !== 'CENTRAL') {
+                const summary = this.accountingService.getDriverSummary(userId);
+                ws.send(JSON.stringify({
+                    type: 'cash_sync',
+                    driverId: userId,
+                    summary
                 }));
             }
         }
@@ -91,6 +117,18 @@ class TelemetryService {
 
         if (updatedPeer) {
             this.totalLocationUpdates++;
+            const meta = this.roomManager.getClientMeta(ws);
+            if (this.accountingService && meta?.role !== 'CENTRAL') {
+                try {
+                    this.accountingService.upsertDriver({
+                        driverId: userId,
+                        name: updatedPeer.name,
+                        plate: updatedPeer.plate,
+                        pin: updatedPeer.pin,
+                        avatarId: updatedPeer.avatarId
+                    });
+                } catch (_) {}
+            }
             this.roomManager.broadcast(roomId, {
                 type: 'location',
                 room: roomId,

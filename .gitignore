@@ -16,3 +16,5 @@ local.properties
 app/build
 server/node_modules/
 server/data/
+central-web/node_modules/
+.vscode/

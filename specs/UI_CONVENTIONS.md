@@ -63,3 +63,17 @@ Toda nueva pantalla o flujo de **Fase 2** (*Programar un viaje*, *Registrar ingr
    * `WazeSheetHelper.divider(context)`
 3. Al navegar desde el menú principal (`☰`) hacia una subpantalla y pulsar `←`, usar `onBack = { openSideMenu() }` para mantener continuidad natural.
 4. En la barra de estado y navegación de todo diálogo nuevo usar el tema `R.style.Theme_ConvoyAuto_WazeSheet` ([themes.xml](file:///Users/Ivan/DV/android-auto/app/src/main/res/values/themes.xml)).
+5. En Kotlin (`app/build.gradle.kts`), mantener `freeCompilerArgs += listOf("-Xjvm-default=all")` para compilar métodos por defecto de interfaces (`HubListener`) sin riesgo de `AbstractMethodError` en compilaciones incrementales.
+
+---
+
+## 5. Convenciones de Central Web / PWA (Vite)
+
+Para conservar paridad visual 1:1 entre la app del celular y Central Web:
+
+1. **Ícono único de marca:** el logo oficial de **Convoy** (tractomula frontal Waze) aparece **únicamente en la barra superior** (`Convoy • Central`). Las vistas secundarias (ej. *Cuentas y Facturas*) no deben repetir el logo.
+2. **Botón Push-to-Talk idéntico al móvil:** barra roja carmesí (`#991B1B` en reposo, `#B91C1C` al transmitir, `border-radius: 18px`, ancho completo) con **solo el micrófono blanco sólido centrado** (`#FFFFFF`), sin texto ni tinte cian.
+3. **Globos del mapa y avatares sincronizados:**
+   * Los 5 globos globales usan las categorías de servidor (`FOOD`, `HOTEL`, `TIRE_SHOP`, `WORKSHOP`, `MEETING_POINT`) renderizados solo con la gota SVG limpia sobre el mapa (sin tarjetas flotantes tapando calles; el detalle abre al tocarlo).
+   * Los 5 avatares de vehículo (`triangle`, `truck_red`, `truck_cyan`, `truck_dark`, `truck_orange`) se dibujan en vector idéntico al móvil en mapa, lista lateral, tabla de flota y selector de gráficas.
+4. **Separación de roles en flota:** los clientes con rol `CENTRAL` (`central_*`) nunca deben mostrarse como vehículos dentro de *Flota y cajas*.

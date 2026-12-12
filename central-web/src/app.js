@@ -6,10 +6,13 @@
  * Binds Network, Audio, Map, and Geolocation services to the UI components.
  */
 
+import './style.css';
 import { ConvoyNetworkClient } from './ConvoyNetworkClient.js';
 import { ConvoyAudioEngine } from './ConvoyAudioEngine.js';
 import { ConvoyMapEngine } from './ConvoyMapEngine.js';
 import { ConvoyGeolocationService } from './ConvoyGeolocationService.js';
+import { CentralAccountsPanel } from './CentralAccountsPanel.js';
+import { renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
 
 class ConvoyApp {
     constructor() {
@@ -18,6 +21,7 @@ class ConvoyApp {
         this.audio = new ConvoyAudioEngine();
         this.map = new ConvoyMapEngine('tactical-map');
         this.geo = new ConvoyGeolocationService();
+        this.accounts = new CentralAccountsPanel((msg) => this.showToast(msg));
 
         // Local state
         this.peers = new Map();
@@ -27,7 +31,7 @@ class ConvoyApp {
 
         // Settings
         this.userName = localStorage.getItem('convoy_user_name') || 'Central Web';
-        this.room = localStorage.getItem('convoy_room') || 'CONVOY-1';
+        this.room = localStorage.getItem('convoy_room') || 'GENERAL';
         this.broadcastGps = localStorage.getItem('convoy_broadcast_gps') !== 'false';
     }
 
@@ -66,6 +70,7 @@ class ConvoyApp {
 
         // 5. Bind User Interface Controls
         this.bindUiEvents();
+        this.accounts.init();
 
         // 6. Register Service Worker for PWA
         this.registerServiceWorker();
@@ -105,12 +110,26 @@ class ConvoyApp {
             this.renderPeersList();
         });
 
+        this.network.on('places_sync', (data) => {
+            this.map.renderFavoritePlaces(data.places || []);
+        });
+
+        this.network.on('place_added', (data) => {
+            if (data.place) this.map.addFavoritePlace(data.place);
+        });
+
+        this.network.on('cash_updated', (data) => {
+            this.accounts.onLiveCashUpdate(data);
+        });
+
         // Peer Joined
         this.network.on('peer_joined', (data) => {
             console.log(`[App] Peer joined room: ${data.name} (${data.userId})`);
             const peer = {
                 userId: data.userId,
                 name: data.name,
+                plate: data.plate || '',
+                avatarId: data.avatarId || 'triangle',
                 lat: 0,
                 lng: 0,
                 bearing: 0,
@@ -133,10 +152,24 @@ class ConvoyApp {
             peer.bearing = data.bearing;
             peer.speed = data.speed;
             peer.name = data.name;
+            if (data.avatarId) peer.avatarId = data.avatarId;
+            if (data.plate !== undefined) peer.plate = data.plate;
             peer.lastSeen = Date.now();
 
             this.map.updatePeer(peer);
             this.renderPeersList();
+        });
+
+        this.network.on('places_sync', (data) => {
+            this.map.renderFavoritePlaces(data.places || []);
+        });
+
+        this.network.on('place_added', (data) => {
+            if (data.place) this.map.addFavoritePlace(data.place);
+        });
+
+        this.network.on('cash_updated', (data) => {
+            this.accounts.onLiveCashUpdate(data);
         });
 
         // Ephemeral Voice Streaming
@@ -179,7 +212,8 @@ class ConvoyApp {
             if (this.audio.isTransmitting) return;
 
             pttBtn.classList.add('transmitting');
-            document.getElementById('ptt-label').textContent = 'TRANSMITIENDO...';
+            const pttLbl = document.getElementById('ptt-label');
+            if (pttLbl) pttLbl.textContent = 'TRANSMITIENDO...';
             this.updateAudioState(true, 'Transmitiendo voz al convoy');
 
             try {
@@ -193,7 +227,7 @@ class ConvoyApp {
                 });
             } catch (err) {
                 pttBtn.classList.remove('transmitting');
-                document.getElementById('ptt-label').textContent = 'MANTÉN PRESIONADO PARA HABLAR';
+                if (pttLbl) pttLbl.textContent = 'MANTÉN PRESIONADO PARA HABLAR';
                 if (err.message === 'SECURE_CONTEXT_REQUIRED' || !window.isSecureContext) {
                     this.updateAudioState(false, 'Requiere HTTPS para usar micrófono');
                     this.showToast('🔒 Los navegadores exigen conexión segura HTTPS para activar el micrófono');
@@ -210,7 +244,8 @@ class ConvoyApp {
 
             this.audio.stopTransmission();
             pttBtn.classList.remove('transmitting');
-            document.getElementById('ptt-label').textContent = 'MANTÉN PRESIONADO PARA HABLAR';
+            const pttLbl = document.getElementById('ptt-label');
+            if (pttLbl) pttLbl.textContent = 'MANTÉN PRESIONADO PARA HABLAR';
             this.updateAudioState(false, 'Canal libre');
         };
 
@@ -273,7 +308,7 @@ class ConvoyApp {
         document.getElementById('form-settings').addEventListener('submit', (e) => {
             e.preventDefault();
             const newName = document.getElementById('input-name').value.trim() || 'Central Web';
-            const newRoom = document.getElementById('input-room').value.trim() || 'CONVOY-1';
+            const newRoom = document.getElementById('input-room').value.trim() || 'GENERAL';
             const newGps = document.getElementById('input-gps').checked;
 
             this.userName = newName;
@@ -355,7 +390,7 @@ class ConvoyApp {
                 <div class="empty-peers">
                     <div class="radar-scan-icon"></div>
                     <p>Esperando vehículos en sala [${this.room}]</p>
-                    <span class="subtext">Abre Convoy Auto en Android Auto o celular</span>
+                    <span class="subtext">Abre Convoy en Android Auto o celular</span>
                 </div>
             `;
             return;
@@ -372,8 +407,8 @@ class ConvoyApp {
             html += `
                 <div class="peer-card ${isTalking ? 'talking' : ''}">
                     <div class="peer-header">
-                        <div class="peer-avatar">
-                            <span class="avatar-chevron" style="transform: rotate(${peer.bearing || 0}deg)">▲</span>
+                        <div class="peer-avatar" style="transform: rotate(${peer.bearing || 0}deg)">
+                            ${renderVehicleAvatarSvg(peer.avatarId, 30)}
                         </div>
                         <div class="peer-info">
                             <span class="peer-name">${peer.name}</span>

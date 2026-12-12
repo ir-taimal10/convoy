@@ -46,7 +46,8 @@ class RoomManager {
         room.peers.set(userId, peerState);
 
         // Reverse index
-        this.clientMetadata.set(ws, { roomId: normalizedRoom, userId, name: peerState.name });
+        const role = (profile.role || '').toUpperCase() === 'CENTRAL' ? 'CENTRAL' : 'DRIVER';
+        this.clientMetadata.set(ws, { roomId: normalizedRoom, userId, name: peerState.name, role });
 
         console.log(`[RoomManager] (+) ${peerState.name} (${userId}) joined room [${normalizedRoom}]. Total in room: ${room.clients.size}`);
 
@@ -193,6 +194,32 @@ class RoomManager {
 
     getClientMeta(ws) {
         return this.clientMetadata.get(ws);
+    }
+
+    /**
+     * Send an accounting/cash update only to the owning driver and any connected Central monitors.
+     */
+    sendToDriverAndCentral(driverId, message) {
+        const payload = typeof message === 'string' ? message : JSON.stringify(message);
+        for (const [client, meta] of this.clientMetadata.entries()) {
+            if (client.readyState !== 1) continue;
+            if (meta.userId === driverId || meta.role === 'CENTRAL') {
+                client.send(payload);
+            }
+        }
+    }
+
+    /**
+     * Return a map of currently connected driver IDs -> roomId/lastUpdated.
+     */
+    getOnlinePeersById() {
+        const online = new Map();
+        for (const [roomId, room] of this.rooms.entries()) {
+            for (const [uid, peer] of room.peers.entries()) {
+                online.set(uid, { roomId, ...peer });
+            }
+        }
+        return online;
     }
 
     getStats() {

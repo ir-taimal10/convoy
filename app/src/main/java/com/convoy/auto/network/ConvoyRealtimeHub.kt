@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import com.convoy.auto.cash.CashSummary
+import com.convoy.auto.cash.ConvoyCashClient
 import com.convoy.auto.map.FavoritePlace
 import com.convoy.auto.map.PlaceCategory
 import com.convoy.auto.map.VehicleAvatar
@@ -68,6 +70,8 @@ class ConvoyRealtimeHub(private val context: Context) {
             .putString("user_pin", cleanPin)
             .putString("user_avatar_id", cleanAvatar)
             .apply()
+
+        cashClient.emitLocalSummary()
     }
 
     fun saveAvatarId(avatarId: String) {
@@ -105,6 +109,7 @@ class ConvoyRealtimeHub(private val context: Context) {
         fun onMyLocationUpdated(lat: Double, lng: Double, bearing: Float)
         fun onFavoritePlacesUpdated(places: List<FavoritePlace>) {}
         fun onRoomCountUpdated(count: Int) {}
+        fun onCashSummaryUpdated(summary: CashSummary) {}
     }
 
     private val listeners = CopyOnWriteArrayList<HubListener>()
@@ -121,6 +126,15 @@ class ConvoyRealtimeHub(private val context: Context) {
             listener.onPeersUpdated(peers)
             listener.onFavoritePlacesUpdated(favoritePlaces)
             listener.onRoomCountUpdated(totalRoomParticipants)
+            listener.onCashSummaryUpdated(cashClient.getCurrentSummary())
+        }
+    }
+
+    fun notifyCashSummaryUpdated(summary: CashSummary) {
+        mainHandler.post {
+            for (listener in listeners) {
+                listener.onCashSummaryUpdated(summary)
+            }
         }
     }
 
@@ -173,6 +187,7 @@ class ConvoyRealtimeHub(private val context: Context) {
     }
 
     val wsClient = ConvoyWebSocketClient(this, context)
+    val cashClient = ConvoyCashClient(context, this)
 
     fun clearSimulatedPeers() {
         peers.clear()

@@ -2,17 +2,11 @@
  * Convoy PWA - Service Worker
  */
 
-const CACHE_NAME = 'convoy-central-v4';
+const CACHE_NAME = 'convoy-central-v10';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/style.css',
   '/manifest.json',
-  '/js/app.js',
-  '/js/ConvoyNetworkClient.js',
-  '/js/ConvoyAudioEngine.js',
-  '/js/ConvoyMapEngine.js',
-  '/js/ConvoyGeolocationService.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-192.svg',

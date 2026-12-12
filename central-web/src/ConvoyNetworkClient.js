@@ -11,7 +11,7 @@ export class ConvoyNetworkClient {
         this.ws = null;
         this.isConnected = false;
         this.serverUrl = null;
-        this.room = 'CONVOY-1';
+        this.room = 'GENERAL';
         this.userId = null;
         this.name = 'Central Web';
         this.reconnectTimer = null;
@@ -21,6 +21,9 @@ export class ConvoyNetworkClient {
             open: [],
             close: [],
             room_sync: [],
+            places_sync: [],
+            place_added: [],
+            cash_updated: [],
             location: [],
             voice: [],
             peer_joined: [],
@@ -46,7 +49,7 @@ export class ConvoyNetworkClient {
         }
     }
 
-    connect(serverUrl, room = 'CONVOY-1', userId = null, name = 'Central Web') {
+    connect(serverUrl, room = 'GENERAL', userId = null, name = 'Central Web') {
         this.disconnect();
 
         this.serverUrl = serverUrl || this.getDefaultServerUrl();
@@ -63,12 +66,14 @@ export class ConvoyNetworkClient {
                 this.isConnected = true;
                 console.log(`[NetworkClient] Connected! Sending join packet...`);
                 
-                // Send join packet
+                // Send join packet with CENTRAL role so accounting updates push live
                 this.send({
                     type: 'join',
                     room: this.room,
                     userId: this.userId,
-                    name: this.name
+                    name: this.name,
+                    role: 'CENTRAL',
+                    avatarId: 'triangle'
                 });
 
                 this.emit('open', { room: this.room, userId: this.userId, name: this.name });
@@ -159,6 +164,9 @@ export class ConvoyNetworkClient {
 
     getDefaultServerUrl() {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        if (window.location.port === '5173') {
+            return `${protocol}//${window.location.hostname}:8090`;
+        }
         return `${protocol}//${window.location.host || '127.0.0.1:8090'}`;
     }
 
