@@ -53,10 +53,16 @@ object SoundEffects {
 
     private fun generateTone(freqHz: Double, durationMs: Int, volume: Double): ByteArray {
         val numSamples = (durationMs * SAMPLE_RATE) / 1000
+        val fadeSamples = minOf(numSamples / 4, (5 * SAMPLE_RATE) / 1000) // 5ms anti-click envelope
         val buffer = ByteArray(numSamples * 2)
         for (i in 0 until numSamples) {
+            val env = when {
+                i < fadeSamples -> i.toDouble() / fadeSamples
+                i > numSamples - fadeSamples -> (numSamples - i).toDouble() / fadeSamples
+                else -> 1.0
+            }
             val angle = 2.0 * Math.PI * i / (SAMPLE_RATE / freqHz)
-            val sample = (sin(angle) * 32767 * volume).toInt().toShort()
+            val sample = (sin(angle) * 32767 * volume * env).toInt().toShort()
             buffer[2 * i] = (sample.toInt() and 0x00FF).toByte()
             buffer[2 * i + 1] = ((sample.toInt() and 0xFF00) shr 8).toByte()
         }

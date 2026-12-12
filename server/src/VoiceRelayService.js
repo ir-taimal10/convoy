@@ -22,7 +22,7 @@ class VoiceRelayService {
      */
     handleVoicePacket(ws, data) {
         const { room, userId, name, packetId, audio, isEnd } = data;
-        if (!room || !userId || !audio) {
+        if (!room || !userId || (!audio && !isEnd)) {
             return;
         }
 

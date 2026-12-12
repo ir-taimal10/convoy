@@ -18,6 +18,7 @@ export class ConvoyAudioEngine {
         this.mediaStream = null;
         this.recorderNode = null;
         this.sourceNode = null;
+        this.muteGainNode = null;
 
         // Playback queue for jitter-free ephemeral audio streaming
         this.nextPlaybackTime = 0;
@@ -70,14 +71,14 @@ export class ConvoyAudioEngine {
                     channelCount: 1,
                     echoCancellation: true,
                     noiseSuppression: true,
-                    autoGainControl: true
+                    autoGainControl: false
                 }
             });
 
             const streamSampleRate = this.ctx.sampleRate;
             this.sourceNode = this.ctx.createMediaStreamSource(this.mediaStream);
 
-            // Audio processor node for raw PCM samples (bufferSize = 2048 samples ~128ms)
+            // Audio processor node for raw PCM samples (bufferSize = 2048 samples)
             const bufferSize = 2048;
             this.recorderNode = this.ctx.createScriptProcessor(bufferSize, 1, 1);
 
@@ -86,7 +87,7 @@ export class ConvoyAudioEngine {
 
                 const inputData = e.inputBuffer.getChannelData(0);
 
-                // Downsample to 16kHz if needed, convert Float32 to Int16 PCM
+                // Downsample to 16kHz with box-filter averaging, convert Float32 to Int16 PCM
                 const pcm16 = this.downsampleAndEncodePCM(inputData, streamSampleRate, this.sampleRate);
                 const base64Audio = this.arrayBufferToBase64(pcm16.buffer);
 
@@ -105,8 +106,12 @@ export class ConvoyAudioEngine {
                 }
             };
 
+            // Route through a zero-gain node so ScriptProcessor ticks without playing mic back to speakers
+            this.muteGainNode = this.ctx.createGain();
+            this.muteGainNode.gain.value = 0;
             this.sourceNode.connect(this.recorderNode);
-            this.recorderNode.connect(this.ctx.destination); // Required for script processor to tick
+            this.recorderNode.connect(this.muteGainNode);
+            this.muteGainNode.connect(this.ctx.destination);
         } catch (err) {
             console.error('[AudioEngine] Microphone access error:', err);
             this.stopTransmission();
@@ -137,6 +142,11 @@ export class ConvoyAudioEngine {
             this.recorderNode = null;
         }
 
+        if (this.muteGainNode) {
+            this.muteGainNode.disconnect();
+            this.muteGainNode = null;
+        }
+
         // Notify end of transmission
         if (this.onAudioPacketCallback) {
             this.onAudioPacketCallback('', true);
@@ -159,7 +169,9 @@ export class ConvoyAudioEngine {
         if (base64Audio && base64Audio.length > 0) {
             try {
                 const binaryStr = atob(base64Audio);
-                const len = binaryStr.length;
+                const len = binaryStr.length - (binaryStr.length % 2);
+                if (len <= 0) return;
+
                 const bytes = new Uint8Array(len);
                 for (let i = 0; i < len; i++) {
                     bytes[i] = binaryStr.charCodeAt(i);
@@ -187,8 +199,11 @@ export class ConvoyAudioEngine {
                 }
 
                 const now = this.ctx.currentTime;
-                // Schedule continuous seamless playback
-                const startTime = Math.max(now, this.nextPlaybackTime);
+                // Add a 40ms jitter cushion when starting a fresh burst to prevent underrun clicks
+                if (this.nextPlaybackTime < now) {
+                    this.nextPlaybackTime = now + 0.04;
+                }
+                const startTime = this.nextPlaybackTime;
                 source.start(startTime);
                 this.nextPlaybackTime = startTime + audioBuffer.duration;
 
@@ -202,10 +217,12 @@ export class ConvoyAudioEngine {
         }
 
         if (isEnd) {
-            // Peer finished talking -> play Roger Beep
+            // Peer finished talking -> play Roger Beep and reset jitter clock
+            const delayMs = Math.max(0, (this.nextPlaybackTime - this.ctx.currentTime) * 1000);
+            this.nextPlaybackTime = 0;
             setTimeout(() => {
                 this.playRogerBeep();
-            }, Math.max(0, (this.nextPlaybackTime - this.ctx.currentTime) * 1000));
+            }, delayMs);
         }
     }
 
@@ -265,18 +282,28 @@ export class ConvoyAudioEngine {
     }
 
     /**
-     * Downsample Float32 audio to 16kHz and encode into Int16Array
+     * Downsample Float32 audio to 16kHz using box-filter averaging (prevents aliasing)
+     * and encode into Int16Array.
      */
     downsampleAndEncodePCM(inputBuffer, inSampleRate, outSampleRate) {
         let outputSamples;
-        if (inSampleRate === outSampleRate) {
+        if (inSampleRate <= outSampleRate) {
             outputSamples = inputBuffer;
         } else {
             const ratio = inSampleRate / outSampleRate;
-            const newLength = Math.round(inputBuffer.length / ratio);
+            const newLength = Math.floor(inputBuffer.length / ratio);
             outputSamples = new Float32Array(newLength);
+            let offsetBuffer = 0;
             for (let i = 0; i < newLength; i++) {
-                outputSamples[i] = inputBuffer[Math.floor(i * ratio)];
+                const nextOffsetBuffer = Math.round((i + 1) * ratio);
+                let accum = 0;
+                let count = 0;
+                for (let j = offsetBuffer; j < nextOffsetBuffer && j < inputBuffer.length; j++) {
+                    accum += inputBuffer[j];
+                    count++;
+                }
+                outputSamples[i] = count > 0 ? accum / count : 0;
+                offsetBuffer = nextOffsetBuffer;
             }
         }
 
