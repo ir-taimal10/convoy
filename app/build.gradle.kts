@@ -23,7 +23,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.convoy.auto"
+        applicationId = "com.convoy.radio"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

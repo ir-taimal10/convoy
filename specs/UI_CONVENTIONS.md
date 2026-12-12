@@ -1,0 +1,65 @@
+# Convenciones de UI, Menús y Extensibilidad: Convoy
+
+Este documento define las **reglas obligatorias de interfaz, alineación, textos y componentes** para todas las pantallas, menús y submenús de **Convoy**, de modo que cualquier funcionalidad futura (Fase 2: Caja, Viajes, Facturas, etc.) mantenga exactamente la misma experiencia Waze.
+
+---
+
+## 1. Identidad del Producto
+
+| Atributo | Valor Oficial | Nota |
+| :--- | :--- | :--- |
+| **Nombre visible (`app_name`, `car_app_name`)** | **`Convoy`** | Nunca usar *Convoy Radio* ni *Convoy Auto* en textos visibles o lanzadores. |
+| **Identificador técnico (`applicationId`)** | `com.convoy.radio` | Evita colisión/bloqueo en caché de Android Auto con el antiguo `com.convoy.auto`. |
+
+---
+
+## 2. Reglas de Menús, Submenús y Modales
+
+Todos los menús principales, submenús y modales en la app Android deben cumplir estas 5 reglas sin excepción:
+
+1. **Ancho completo (`100%` / `MATCH_PARENT`):**
+   * Ocupan todo el ancho de la pantalla de borde a borde, sin márgenes laterales.
+   * **Prohibido** usar `DrawerLayout` (fuerza un margen derecho de `64dp`).
+   * **Prohibido** usar `AlertDialog` estándar (renderiza tarjetas estrechas con fondo claro).
+2. **Alineación superior a `0dp`:**
+   * Todos los menús y submenús nacen pegados a `0dp` debajo de la barra de estado (`statusBarColor = #202124`), extendiéndose hacia abajo hasta cubrir toda la altura (`MATCH_PARENT × MATCH_PARENT`).
+   * Nunca deben flotar en la parte inferior ni dejar una franja del mapa visible arriba cuando tengan pocos ítems.
+3. **Bordes superiores redondeados (`24dp`) y fondo `#202124`:**
+   * Superficie de fondo `@drawable/bg_waze_sheet` (`#202124` con `topLeftRadius="24dp"` y `topRightRadius="24dp"`).
+4. **Cabecera unificada Waze:**
+   * En submenús y hojas secundarias: **`[←]  Título  [✕]`**.
+   * En el menú principal (`☰`): botón **`[✕]`** arriba a la derecha.
+5. **Controles internos y scroll en horizontal:**
+   * Todo menú y submenú debe ser **desplazable verticalmente** (`ScrollView` con `fillViewport="true"` y `layout_weight="1"`) debajo de su cabecera fija para garantizar acceso completo en orientación horizontal (*landscape*).
+   * Inputs: `@drawable/bg_waze_input` (`#22262D`, radio `14dp`, borde `1dp` `#2E3440`, texto blanco, hint `#6B7280`).
+   * Divisores: `1dp` en `#2E3440`.
+   * Botones de acción: píldora completa (`cornerRadius = 26dp`, altura `50dp`, `isAllCaps = false`, fuente negrita `15sp`).
+
+---
+
+## 3. Reglas de Microtexto (Copy Conciso)
+
+La interfaz en cabina exige textos cortos, claros y sin explicaciones redundantes entre paréntesis:
+
+| Contexto | ✅ Forma Aprobada | ❌ Evitar |
+| :--- | :--- | :--- |
+| **Píldora inferior sobre PTT** | `GENERAL` *(nombre de sala o vía)* | `Sala GENERAL • Mantén el mapa para marcar sitio` |
+| **Botón guardar formularios** | `Guardar` | `Guardar y Conectar` |
+| **Botón sala por defecto** | `Sala Pública` | `Usar Sala Pública (GENERAL)` |
+| **Botón nueva sala privada** | `Crear Convoy Privado` | `Crear Convoy Privado (nueva sala)` |
+| **Subtítulo gasto en menú** | `Gastado en viaje: $0` | `Gastado en viaje: $0 (Fase 2)` |
+
+---
+
+## 4. Cómo Extender a Futuras Funcionalidades (Guía de Desarrollo)
+
+Toda nueva pantalla o flujo de **Fase 2** (*Programar un viaje*, *Registrar ingreso*, *Registrar gasto*, *Movimientos* paginados, *Detalle de factura*) debe implementarse reutilizando **[WazeSheetHelper.kt](file:///Users/Ivan/DV/android-auto/app/src/main/java/com/convoy/auto/phone/WazeSheetHelper.kt)**:
+
+1. Abrir el contenedor con `WazeSheetHelper.show(context, title, showBack = true, onBack = { ... })` — garantiza automáticamente `0dp` arriba, `100%` ancho, `24dp` bordes superiores y cabecera `[←] Título [✕]`.
+2. Construir formularios únicamente con los helpers compartidos:
+   * `WazeSheetHelper.label(context, "...")`
+   * `WazeSheetHelper.input(context, "hint", value, inputType)`
+   * `WazeSheetHelper.pillButton(context, "Acción", bgColorRes, textColorRes) { ... }`
+   * `WazeSheetHelper.divider(context)`
+3. Al navegar desde el menú principal (`☰`) hacia una subpantalla y pulsar `←`, usar `onBack = { openSideMenu() }` para mantener continuidad natural.
+4. En la barra de estado y navegación de todo diálogo nuevo usar el tema `R.style.Theme_ConvoyAuto_WazeSheet` ([themes.xml](file:///Users/Ivan/DV/android-auto/app/src/main/res/values/themes.xml)).

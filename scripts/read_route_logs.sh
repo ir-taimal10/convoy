@@ -34,7 +34,7 @@ fi
 
 echo -e "${GREEN}[INFO] Dispositivo detectado:${NC} $DEVICE"
 
-LOG_REMOTE="/sdcard/Android/data/com.convoy.auto/files/logs/convoy_route_test.log"
+LOG_REMOTE="/sdcard/Android/data/com.convoy.radio/files/logs/convoy_route_test.log"
 TEMP_LOG="/tmp/convoy_route_test.log"
 
 echo -e "${BLUE}[INFO] Extrayendo archivo de log persistente del dispositivo...${NC}"

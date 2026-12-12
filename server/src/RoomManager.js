@@ -15,15 +15,16 @@ class RoomManager {
     /**
      * Register a client into a room and return the snapshot of existing peers.
      */
-    join(roomId, userId, name, ws) {
-        if (!this.rooms.has(roomId)) {
-            this.rooms.set(roomId, {
+    join(roomId, userId, name, ws, profile = {}) {
+        const normalizedRoom = (roomId || 'GENERAL').trim() || 'GENERAL';
+        if (!this.rooms.has(normalizedRoom)) {
+            this.rooms.set(normalizedRoom, {
                 clients: new Set(),
                 peers: new Map()
             });
         }
 
-        const room = this.rooms.get(roomId);
+        const room = this.rooms.get(normalizedRoom);
         room.clients.add(ws);
 
         // Store or update peer presence
@@ -31,24 +32,29 @@ class RoomManager {
         const peerState = {
             userId: userId,
             name: name || existingState.name || 'Piloto',
+            plate: profile.plate !== undefined ? profile.plate : (existingState.plate || ''),
+            pin: profile.pin !== undefined ? profile.pin : (existingState.pin || ''),
+            avatarId: profile.avatarId || existingState.avatarId || 'triangle',
             lat: existingState.lat || 0.0,
             lng: existingState.lng || 0.0,
             bearing: existingState.bearing || 0.0,
             speed: existingState.speed || 0,
-            vehicleType: existingState.vehicleType || 'Vehículo',
-            color: existingState.color || '#00E676',
+            vehicleType: profile.vehicleType || existingState.vehicleType || 'Tractomula',
+            color: existingState.color || '#00D664',
             lastUpdated: Date.now()
         };
         room.peers.set(userId, peerState);
 
         // Reverse index
-        this.clientMetadata.set(ws, { roomId, userId, name: peerState.name });
+        this.clientMetadata.set(ws, { roomId: normalizedRoom, userId, name: peerState.name });
 
-        console.log(`[RoomManager] (+) ${peerState.name} (${userId}) joined room [${roomId}]. Total in room: ${room.clients.size}`);
+        console.log(`[RoomManager] (+) ${peerState.name} (${userId}) joined room [${normalizedRoom}]. Total in room: ${room.clients.size}`);
 
         return {
+            roomId: normalizedRoom,
             peerState,
-            snapshot: this.getSnapshot(roomId, userId)
+            snapshot: this.getSnapshot(normalizedRoom, userId),
+            totalInRoom: room.peers.size
         };
     }
 
@@ -62,7 +68,6 @@ class RoomManager {
 
         for (const [uid, peer] of room.peers.entries()) {
             if (excludeUserId && uid === excludeUserId) continue;
-            // Only include peers with valid coordinates
             if (peer.lat !== 0.0 || peer.lng !== 0.0) {
                 snapshot.push(peer);
             }
@@ -71,7 +76,44 @@ class RoomManager {
     }
 
     /**
-     * Update a peer's real-time telemetry coordinates.
+     * Get paginated participants list for a room (includes all joined users, even without GPS fix yet).
+     */
+    getParticipantsPaginated(roomId, page = 1, limit = 15) {
+        const normalizedRoom = (roomId || 'GENERAL').trim() || 'GENERAL';
+        const safePage = Math.max(1, parseInt(page, 10) || 1);
+        const safeLimit = Math.min(50, Math.max(1, parseInt(limit, 10) || 15));
+
+        if (!this.rooms.has(normalizedRoom)) {
+            return {
+                room: normalizedRoom,
+                page: safePage,
+                limit: safeLimit,
+                total: 0,
+                totalPages: 1,
+                participants: []
+            };
+        }
+
+        const room = this.rooms.get(normalizedRoom);
+        const all = Array.from(room.peers.values()).sort((a, b) => a.name.localeCompare(b.name));
+        const total = all.length;
+        const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+        const clampedPage = Math.min(safePage, totalPages);
+        const start = (clampedPage - 1) * safeLimit;
+        const participants = all.slice(start, start + safeLimit);
+
+        return {
+            room: normalizedRoom,
+            page: clampedPage,
+            limit: safeLimit,
+            total,
+            totalPages,
+            participants
+        };
+    }
+
+    /**
+     * Update a peer's real-time telemetry coordinates and profile attributes.
      */
     updateLocation(roomId, userId, telemetry) {
         if (!this.rooms.has(roomId)) return null;
@@ -84,6 +126,8 @@ class RoomManager {
             peer.bearing = telemetry.bearing !== undefined ? telemetry.bearing : peer.bearing;
             peer.speed = telemetry.speed !== undefined ? telemetry.speed : peer.speed;
             if (telemetry.name) peer.name = telemetry.name;
+            if (telemetry.avatarId) peer.avatarId = telemetry.avatarId;
+            if (telemetry.plate !== undefined) peer.plate = telemetry.plate;
             peer.lastUpdated = Date.now();
             return peer;
         }
@@ -112,7 +156,7 @@ class RoomManager {
                 console.log(`[RoomManager] Room [${roomId}] deleted (empty)`);
             }
 
-            return { roomId, userId, name };
+            return { roomId, userId, name, totalInRoom: room.peers.size };
         }
 
         return null;
@@ -127,8 +171,22 @@ class RoomManager {
         const payload = typeof message === 'string' ? message : JSON.stringify(message);
 
         for (const client of room.clients) {
-            if (client !== excludeWs && client.readyState === 1) { // 1 = WebSocket.OPEN
+            if (client !== excludeWs && client.readyState === 1) {
                 client.send(payload);
+            }
+        }
+    }
+
+    /**
+     * Broadcast a global event (e.g. favorite places) to all connected clients across every room.
+     */
+    broadcastAll(message, excludeWs = null) {
+        const payload = typeof message === 'string' ? message : JSON.stringify(message);
+        for (const room of this.rooms.values()) {
+            for (const client of room.clients) {
+                if (client !== excludeWs && client.readyState === 1) {
+                    client.send(payload);
+                }
             }
         }
     }

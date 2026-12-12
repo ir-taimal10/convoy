@@ -4,10 +4,11 @@ import android.content.Context
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import com.convoy.auto.map.FavoritePlace
+import com.convoy.auto.map.PlaceCategory
+import com.convoy.auto.map.VehicleAvatar
 import com.convoy.auto.ptt.PttAudioPacket
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.math.cos
-import kotlin.math.sin
 
 class ConvoyRealtimeHub(private val context: Context) {
 
@@ -24,9 +25,16 @@ class ConvoyRealtimeHub(private val context: Context) {
         prefs.edit().putString("user_name", defaultName).apply()
         defaultName
     }
-    var myLatitude: Double = 19.432608  // Default: Paseo de la Reforma / Central
-    var myLongitude: Double = -99.133209
-    var myBearing: Float = 45f
+    var myPlate: String = prefs.getString("user_plate", "") ?: ""
+    var myPin: String = prefs.getString("user_pin", "") ?: ""
+    var myAvatarId: String = prefs.getString("user_avatar_id", VehicleAvatar.TRIANGLE.id) ?: VehicleAvatar.TRIANGLE.id
+    var isAudioMuted: Boolean = prefs.getBoolean("audio_muted", false)
+        private set
+    var totalRoomParticipants: Int = 1
+
+    var myLatitude: Double = 3.3655661
+    var myLongitude: Double = -76.5206396
+    var myBearing: Float = 0f
     var mySpeedKmH: Int = 0
     var isMyMicActive: Boolean = false
 
@@ -35,8 +43,59 @@ class ConvoyRealtimeHub(private val context: Context) {
         prefs.edit().putString("user_name", newName).apply()
     }
 
-    // Convoy Peers
+    fun saveDriverProfile(name: String, plate: String, pin: String, avatarId: String) {
+        val cleanName = name.trim().ifEmpty { myUserName }
+        val cleanPlate = plate.trim().uppercase()
+        val cleanPin = pin.trim()
+        val cleanAvatar = VehicleAvatar.fromId(avatarId).id
+
+        val stableId = when {
+            cleanPlate.isNotEmpty() -> "plate_${cleanPlate.replace(Regex("[^A-Z0-9]"), "")}"
+            cleanPin.isNotEmpty() -> "pin_${cleanPin.replace(Regex("[^A-Za-z0-9]"), "")}"
+            else -> myUserId
+        }
+
+        myUserName = cleanName
+        myPlate = cleanPlate
+        myPin = cleanPin
+        myAvatarId = cleanAvatar
+        myUserId = stableId
+
+        prefs.edit()
+            .putString("user_id", stableId)
+            .putString("user_name", cleanName)
+            .putString("user_plate", cleanPlate)
+            .putString("user_pin", cleanPin)
+            .putString("user_avatar_id", cleanAvatar)
+            .apply()
+    }
+
+    fun saveAvatarId(avatarId: String) {
+        myAvatarId = VehicleAvatar.fromId(avatarId).id
+        prefs.edit().putString("user_avatar_id", myAvatarId).apply()
+        if (wsClient.isConnected()) {
+            wsClient.sendMyLocation(myLatitude, myLongitude, myBearing, mySpeedKmH)
+        }
+    }
+
+    fun setAudioMuted(muted: Boolean) {
+        isAudioMuted = muted
+        prefs.edit().putBoolean("audio_muted", muted).apply()
+    }
+
+    fun getInitials(): String {
+        val parts = myUserName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+            parts.size == 1 && parts[0].length >= 2 -> parts[0].take(2).uppercase()
+            parts.size == 1 -> parts[0].uppercase()
+            else -> "CR"
+        }
+    }
+
+    // Convoy Peers & Global Favorite Places
     private val peers = CopyOnWriteArrayList<ConvoyPeer>()
+    private val favoritePlaces = CopyOnWriteArrayList<FavoritePlace>()
 
     // Listeners
     interface HubListener {
@@ -44,6 +103,8 @@ class ConvoyRealtimeHub(private val context: Context) {
         fun onPeerTransmissionStateChanged(peer: ConvoyPeer, isTalking: Boolean)
         fun onIncomingAudioPacket(packet: PttAudioPacket)
         fun onMyLocationUpdated(lat: Double, lng: Double, bearing: Float)
+        fun onFavoritePlacesUpdated(places: List<FavoritePlace>) {}
+        fun onRoomCountUpdated(count: Int) {}
     }
 
     private val listeners = CopyOnWriteArrayList<HubListener>()
@@ -58,6 +119,8 @@ class ConvoyRealtimeHub(private val context: Context) {
         if (!listeners.contains(listener)) {
             listeners.add(listener)
             listener.onPeersUpdated(peers)
+            listener.onFavoritePlacesUpdated(favoritePlaces)
+            listener.onRoomCountUpdated(totalRoomParticipants)
         }
     }
 
@@ -66,6 +129,38 @@ class ConvoyRealtimeHub(private val context: Context) {
     }
 
     fun getPeers(): List<ConvoyPeer> = peers.toList()
+
+    fun getFavoritePlaces(): List<FavoritePlace> = favoritePlaces.toList()
+
+    fun replaceFavoritePlaces(places: List<FavoritePlace>) {
+        favoritePlaces.clear()
+        favoritePlaces.addAll(places)
+        mainHandler.post {
+            for (listener in listeners) {
+                listener.onFavoritePlacesUpdated(favoritePlaces)
+            }
+        }
+    }
+
+    fun addOrUpdateFavoritePlace(place: FavoritePlace) {
+        if (favoritePlaces.none { it.placeId == place.placeId }) {
+            favoritePlaces.add(place)
+            mainHandler.post {
+                for (listener in listeners) {
+                    listener.onFavoritePlacesUpdated(favoritePlaces)
+                }
+            }
+        }
+    }
+
+    fun updateRoomCount(count: Int) {
+        totalRoomParticipants = maxOf(1, count)
+        mainHandler.post {
+            for (listener in listeners) {
+                listener.onRoomCountUpdated(totalRoomParticipants)
+            }
+        }
+    }
 
     fun start() {
         if (isSimulating) return
@@ -88,15 +183,26 @@ class ConvoyRealtimeHub(private val context: Context) {
         }
     }
 
-    fun updateRealPeerLocation(id: String, name: String, lat: Double, lng: Double, bearing: Float, speed: Int) {
+    fun updateRealPeerLocation(
+        id: String,
+        name: String,
+        lat: Double,
+        lng: Double,
+        bearing: Float,
+        speed: Int,
+        avatarId: String = "triangle",
+        plate: String = ""
+    ) {
         val existing = peers.find { it.id == id }
         if (existing != null) {
             existing.latitude = lat
             existing.longitude = lng
             existing.bearing = bearing
             existing.speedKmH = speed
+            if (avatarId.isNotBlank()) existing.avatarId = avatarId
+            if (plate.isNotBlank()) existing.plate = plate
         } else {
-            val colors = listOf("#00E676", "#FFAB00", "#E040FB", "#00B0FF", "#FF5252")
+            val colors = listOf("#00D664", "#FECA14", "#33CCFF", "#F08000", "#9D4EDD")
             val color = Color.parseColor(colors[peers.size % colors.size])
             val newPeer = ConvoyPeer(
                 id = id,
@@ -106,7 +212,9 @@ class ConvoyRealtimeHub(private val context: Context) {
                 bearing = bearing,
                 speedKmH = speed,
                 color = color,
-                vehicleType = "Amigo Real"
+                vehicleType = if (plate.isNotBlank()) plate else "Tractomula",
+                avatarId = avatarId,
+                plate = plate
             )
             peers.add(newPeer)
         }

@@ -9,10 +9,13 @@ data class ConvoyPeer(
     var longitude: Double,
     var bearing: Float = 0f,
     var speedKmH: Int = 45,
-    val color: Int = Color.parseColor("#00E676"),
+    val color: Int = Color.parseColor("#00D664"),
     var isTalking: Boolean = false,
     var lastVoiceTimeMs: Long = 0L,
-    val vehicleType: String = "Auto"
+    val vehicleType: String = "Tractomula",
+    var avatarId: String = "triangle",
+    var plate: String = "",
+    var pin: String = ""
 ) {
     fun distanceTo(myLat: Double, myLng: Double): Float {
         val results = FloatArray(1)

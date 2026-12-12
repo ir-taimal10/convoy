@@ -229,6 +229,24 @@ class CarSurfaceRenderer(
         canvas.drawCircle(centerX, centerY, ring2Radius, radarRingPaint)
         canvas.drawCircle(centerX, centerY, ring3Radius, radarRingPaint)
 
+        // 2b. Draw Global Favorite Places (Waze Balloons)
+        for (place in hub.getFavoritePlaces()) {
+            val (placeGx, placeGy) = tileManager.latLngToPixel(place.latitude, place.longitude, zoom)
+            val px = (placeGx - minGx).toFloat()
+            val py = (placeGy - minGy).toFloat()
+            if (px in -100f..(surfaceWidth + 100f) && py in -100f..(surfaceHeight + 100f)) {
+                ConvoyMapArtwork.drawFavoritePlacePin(
+                    canvas = canvas,
+                    px = px,
+                    py = py,
+                    category = place.category,
+                    title = place.title,
+                    scale = 0.9f,
+                    showTitle = true
+                )
+            }
+        }
+
         // 3. Draw Convoy Peers (Friends) using Real Geo Projection
         val peers = hub.getPeers()
         for (peer in peers) {
@@ -271,50 +289,27 @@ class CarSurfaceRenderer(
         isTalking: Boolean,
         pulsePhase: Float
     ) {
-        canvas.save()
-        canvas.rotate(bearing, cx, cy)
-
-        // Vision / Heading cone
-        val conePath = Path().apply {
-            moveTo(cx, cy)
-            lineTo(cx - 70f, cy - 240f)
-            lineTo(cx + 70f, cy - 240f)
-            close()
-        }
-        canvas.drawPath(conePath, headingConePaint)
-
-        // If talking, pulse bright red voice waves
-        if (isTalking) {
-            val talkWaveRadius = 35f + (sin(pulsePhase.toDouble()) * 15f).toFloat()
-            voiceWavePaint.color = Color.parseColor("#FF1744")
-            canvas.drawCircle(cx, cy, talkWaveRadius, voiceWavePaint)
-            canvas.drawCircle(cx, cy, talkWaveRadius + 20f, voiceWavePaint)
-        } else {
-            // Calm cyan halo
-            canvas.drawCircle(cx, cy, 32f, userHaloPaint)
-        }
-
-        // Vehicle Chevron / Arrow
-        val arrowPath = Path().apply {
-            moveTo(cx, cy - 22f)
-            lineTo(cx + 16f, cy + 18f)
-            lineTo(cx, cy + 8f)
-            lineTo(cx - 16f, cy + 18f)
-            close()
-        }
-        canvas.drawPath(arrowPath, userPinPaint)
-
-        canvas.restore()
+        ConvoyMapArtwork.drawVehicleAvatar(
+            canvas = canvas,
+            cx = cx,
+            cy = cy,
+            bearing = bearing,
+            avatar = VehicleAvatar.fromId(hub.myAvatarId),
+            isTalking = isTalking,
+            pulsePhase = pulsePhase,
+            scale = 1.0f,
+            isSelf = true
+        )
 
         // "Tú" Label badge
         val badgeW = 60f
         val badgeH = 26f
         canvas.drawRoundRect(
-            cx - badgeW / 2, cy + 30f,
-            cx + badgeW / 2, cy + 30f + badgeH,
+            cx - badgeW / 2, cy + 34f,
+            cx + badgeW / 2, cy + 34f + badgeH,
             12f, 12f, badgeBgPaint
         )
-        canvas.drawText("Tú", cx - 14f, cy + 50f, textPaint)
+        canvas.drawText("Tú", cx - 14f, cy + 54f, textPaint)
     }
 
     private fun drawPeerMarker(
@@ -324,28 +319,17 @@ class CarSurfaceRenderer(
         py: Float,
         pulsePhase: Float
     ) {
-        // Draw voice transmission pulse ring if speaking
-        if (peer.isTalking) {
-            val wavePulse = 30f + (sin(pulsePhase.toDouble()) * 14f).toFloat()
-            voiceWavePaint.color = Color.parseColor("#FF1744")
-            canvas.drawCircle(px, py, wavePulse, voiceWavePaint)
-            canvas.drawCircle(px, py, wavePulse + 18f, voiceWavePaint)
-        }
-
-        // Peer Vehicle Pin
-        val peerPinPaint = Paint().apply {
-            color = peer.color
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
-        canvas.drawCircle(px, py, 14f, peerPinPaint)
-
-        // Direction indicator notch
-        val rad = Math.toRadians(peer.bearing.toDouble())
-        val dirX = px + (sin(rad) * 20.0).toFloat()
-        val dirY = py - (cos(rad) * 20.0).toFloat()
-        peerPinPaint.strokeWidth = 4f
-        canvas.drawLine(px, py, dirX, dirY, peerPinPaint)
+        ConvoyMapArtwork.drawVehicleAvatar(
+            canvas = canvas,
+            cx = px,
+            cy = py,
+            bearing = peer.bearing,
+            avatar = VehicleAvatar.fromId(peer.avatarId),
+            isTalking = peer.isTalking,
+            pulsePhase = pulsePhase,
+            scale = 0.9f,
+            isSelf = false
+        )
 
         // Name and Info Badge (styled like Waze convoy tags)
         val infoTitle = peer.name
@@ -353,7 +337,7 @@ class CarSurfaceRenderer(
         val badgeWidth = 200f
         val badgeHeight = 54f
         val badgeLeft = px - badgeWidth / 2
-        val badgeTop = py - 70f
+        val badgeTop = py - 84f
 
         canvas.drawRoundRect(
             badgeLeft, badgeTop,

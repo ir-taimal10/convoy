@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Convoy Auto</string>
-    <string name="car_app_name">Convoy Auto</string>
+    <string name="app_name">Convoy</string>
+    <string name="car_app_name">Convoy</string>
     <string name="action_ptt">Push to Talk</string>
     <string name="action_ptt_transmitting">Transmitiendo...</string>
     <string name="action_peers">Convoy (Amigos)</string>
@@ -10,7 +10,7 @@
     <string name="ptt_status_idle">PTT: Presiona para hablar</string>
     <string name="ptt_status_recording">Grabando voz efímera...</string>
     <string name="ptt_status_receiving">Recibiendo mensaje de voz de %s...</string>
-    <string name="phone_welcome">Bienvenido a Convoy Auto</string>
+    <string name="phone_welcome">Bienvenido a Convoy</string>
     <string name="phone_description">Esta app está lista para Android Auto. Conéctate a tu auto mediante USB o inalámbrico para ver el mapa de amigos y hablar por radio PTT efímero.</string>
     <string name="grant_permissions">Conceder Permisos (Ubicación y Micrófono)</string>
     <string name="status_connected_car">Estado: Listo para Android Auto</string>

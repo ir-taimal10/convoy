@@ -28,8 +28,8 @@ class ConvoyForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "convoy_driving_channel"
         const val NOTIFICATION_ID = 7701
-        private const val ACTION_START = "com.convoy.auto.action.START_FOREGROUND"
-        private const val ACTION_STOP = "com.convoy.auto.action.STOP_FOREGROUND"
+        private const val ACTION_START = "com.convoy.radio.action.START_FOREGROUND"
+        private const val ACTION_STOP = "com.convoy.radio.action.STOP_FOREGROUND"
 
         fun start(context: Context) {
             try {
@@ -131,7 +131,7 @@ class ConvoyForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("🚗 Convoy Auto en Ruta")
+            .setContentTitle("🚗 Convoy en Ruta")
             .setContentText("Sincronización GPS y radio PTT activos en Android Auto")
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
@@ -145,7 +145,7 @@ class ConvoyForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Convoy Auto - Servicio de Navegación",
+                "Convoy - Servicio de Navegación",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Mantiene activa la conexión en Android Auto y evita cierres en segundo plano"

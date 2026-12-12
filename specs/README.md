@@ -1,31 +1,24 @@
-# Specs & Mockups: Waze Audio Broadcast (Convoy Auto)
+# Especificaciones y Diseño: Convoy
 
-Este directorio contiene las especificaciones visuales, de interacción y mockups a color para la aplicación **Convoy Auto**, diseñada con la **identidad visual moderna de Waze** y enfocada en la **difusión de audio efímero (Broadcast PTT / Radio Convoy)**.
-
----
-
-## 📂 Archivos en esta Carpeta
-
-| Archivo | Descripción |
-| :--- | :--- |
-| **[MOCKUPS_GALLERY.md](file:///Users/Ivan/DV/android-auto/specs/MOCKUPS_GALLERY.md)** | **Galería de mockups vectoriales SVG a todo color**. Se renderizan directamente en Markdown mostrando la pantalla de navegación, el estado de transmisión PTT, el gestor de canales y la consola de Android Auto. |
-| **[DESIGN_SPECS.md](file:///Users/Ivan/DV/android-auto/specs/DESIGN_SPECS.md)** | **Especificación completa del Sistema de Diseño**: Paleta cromática oficial de Waze (`#33CCFF`, `#FE5F55`, `#FECA14`, `#00D664`), tipografía, componentes rounded-pill, arquitectura de audio y flujos de usuario. |
-| **[mockup_interactive.html](file:///Users/Ivan/DV/android-auto/specs/mockup_interactive.html)** | **Prototipo interactivo en HTML + Tailwind**. Permite alternar pantallas, hacer clic sostenido en el botón PTT para escuchar los tonos reales de radio CB (Roger Beep) y ver la animación de transmisión en vivo. |
+Este directorio organiza la identidad visual, las convenciones de interfaz y las especificaciones de producto de **Convoy** (app móvil para conductores de tractomulas, proyección en Android Auto y Central Web de despacho y caja).
 
 ---
 
-## 🎨 Identidad Visual Waze Aplicada
+## 📂 Documentos Maestros (Vigentes)
 
-1. **Estética Lúdica y Neo-Brutalismo Amable:**
-   - Botones estilo píldora (`rounded-full`) con sombras marcadas (`box-shadow: 0 6px 0 rgba(...)`).
-   - Tarjetas flotantes con radios de esquina pronunciados (`rounded-3xl` / 28px).
-   - Avatares de vehículos con "estados de ánimo" (Moods) y ojos amigables característicos de Waze.
+| Orden | Documento | Propósito | Estado |
+| :--- | :--- | :--- | :--- |
+| **1** | **[WAZE_VISUAL_IDENTITY.md](file:///Users/Ivan/DV/android-auto/specs/WAZE_VISUAL_IDENTITY.md)** | Paleta cromática Waze (*Block by Block* + Dark Mode), tipografía, SVGs del ícono de tractomula, 5 globos de sitios de interés y 5 avatares. | Vigente |
+| **2** | **[UI_CONVENTIONS.md](file:///Users/Ivan/DV/android-auto/specs/UI_CONVENTIONS.md)** | Reglas obligatorias de menús/submenús (`100%` ancho, alineados arriba a `0dp`, bordes `24dp`), nombre oficial **`Convoy`**, reglas de copy corto y guía de extensión con `WazeSheetHelper`. | Vigente |
+| **3** | **[PRODUCT_SPECIFICATION.md](file:///Users/Ivan/DV/android-auto/specs/PRODUCT_SPECIFICATION.md)** | Contexto de negocio (Móvil N ↔ Central, anticipos, gastos con factura para renta, liquidación), pantallas, arquitectura de datos y hoja de ruta por fases. | Vigente |
 
-2. **La Innovación: Halos de Onda Sonora (Audio Halo):**
-   - En el mapa, los vehículos de los conductores que están hablando en vivo emiten **anillos concéntricos de audio** (`#00D664` verde o `#33CCFF` cian).
-   - Una barra flotante superior (*Audio HUD*) muestra el nombre del conductor, distancia y fragmento del mensaje.
+---
 
-3. **Botón PTT (Push-to-Talk) Central:**
-   - Color **Waze Coral / Rojo Alerta (`#FE5F55`)** de gran tamaño táctil para accionarlo sin apartar la vista de la conducción.
-   - Retroalimentación auditiva inmediata con tono de apertura (Chirp) y tono de confirmación de fin de transmisión (Roger Beep).
+## 🗂️ Material Histórico / Prototipo Inicial (v0)
 
+> [!NOTE]
+> Los siguientes archivos corresponden al prototipo exploratorio inicial enfocado únicamente en radio PTT (previo a la incorporación del módulo de caja de tractomulas, facturas y convenciones de menús). Se conservan solo como referencia visual de partida:
+
+* [DESIGN_SPECS.md](file:///Users/Ivan/DV/android-auto/specs/DESIGN_SPECS.md) — Especificación v0 de Audio Broadcast.
+* [MOCKUPS_GALLERY.md](file:///Users/Ivan/DV/android-auto/specs/MOCKUPS_GALLERY.md) — Galería SVG exploratoria v0.
+* [mockup_interactive.html](file:///Users/Ivan/DV/android-auto/specs/mockup_interactive.html) — Prototipo HTML interactivo v0.

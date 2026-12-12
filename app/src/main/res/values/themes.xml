@@ -1,9 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ConvoyAuto" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryDark">@color/primary_dark</item>
-        <item name="colorAccent">@color/accent_ptt</item>
+        <item name="colorPrimary">@color/waze_cyan</item>
+        <item name="colorPrimaryDark">@color/waze_blue_deep</item>
+        <item name="colorAccent">@color/ptt_coral</item>
         <item name="android:windowBackground">@color/map_bg_dark</item>
+        <item name="android:statusBarColor">@color/waze_elevated</item>
+        <item name="android:navigationBarColor">@color/waze_elevated</item>
+    </style>
+
+    <style name="Theme.ConvoyAuto.WazeSheet" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="android:statusBarColor">@color/waze_charcoal</item>
+        <item name="android:navigationBarColor">@color/waze_charcoal</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 </resources>
