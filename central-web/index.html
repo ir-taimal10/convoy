@@ -202,9 +202,17 @@
         <!-- CENTRAL ACCOUNTS & RECEIPTS PANEL -->
         <section id="accounts-panel" class="accounts-panel">
             <div class="accounts-topbar">
-                <div>
-                    <h2>Cuentas y Facturas</h2>
-                    <span class="sub">Caja por vehículo, facturas y reportes</span>
+                <div class="accounts-title-group">
+                    <button id="accounts-back" class="icon-btn back-btn" title="Volver a la lista" style="display:none;">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="19" y1="12" x2="5" y2="12"/>
+                            <polyline points="12 19 5 12 12 5"/>
+                        </svg>
+                    </button>
+                    <div>
+                        <h2 id="accounts-panel-title">Cuentas y Facturas</h2>
+                        <span id="accounts-panel-sub" class="sub">Caja por vehículo, facturas y reportes</span>
+                    </div>
                 </div>
                 <div class="accounts-topbar-actions">
                     <button id="btn-new-trip-global" class="mini-btn cyan">+ Programar viaje</button>

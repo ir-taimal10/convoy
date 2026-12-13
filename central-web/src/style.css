@@ -937,6 +937,23 @@ html, body {
     gap: 10px;
 }
 
+.accounts-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.back-btn {
+    background: #22262D;
+    border: 1px solid #2E3440;
+    color: #FFFFFF;
+}
+
+.back-btn:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+}
+
 .accounts-brand-head img {
     border-radius: 50%;
     flex-shrink: 0;
