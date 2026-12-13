@@ -16,5 +16,6 @@ local.properties
 app/build
 server/node_modules/
 server/data/
+server/assets/*.apk
 central-web/node_modules/
 .vscode/

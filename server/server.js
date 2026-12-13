@@ -21,6 +21,7 @@ const WebService = require('./src/WebService');
 const PORT = process.env.PORT || 8090;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_DIR = path.join(__dirname, 'data');
+const ASSETS_DIR = path.join(__dirname, 'assets');
 
 // Format all console logs with local timestamp
 const originalLog = console.log;
@@ -125,7 +126,7 @@ const webService = new WebService(PUBLIC_DIR, {
     },
     getDriverAnalytics: (filters) => accountingService.getDriverAnalytics(filters),
     exportGoogleSheets: (filters) => accountingService.exportGoogleSheets(filters)
-});
+}, { assetsDir: ASSETS_DIR });
 
 // HTTP Server
 const server = http.createServer((req, res) => {

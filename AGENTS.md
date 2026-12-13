@@ -22,8 +22,8 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`specs/READM
 | Ruta | Responsabilidad | Nota crítica |
 | :--- | :--- | :--- |
 | `app/` | App Android (`com.convoy.radio`, namespace `com.convoy.auto`) | Dos flavors: `mobile` (minSdk 26, AA proyectado) y `automotive` (minSdk 29, AAOS). |
-| `server/` | Backend Node.js (CommonJS, puerto `8090`) | Usa `node:sqlite` nativo (Node 24) en `server/data/convoy.db` + `server/data/receipts/`. |
-| `central-web/` | **Fuente real** de Central Web (Vite 6 + D3 v7) | Compila hacia `server/public/` con `emptyOutDir: true`. |
+| `server/` | Backend Node.js (CommonJS, puerto `8090`) | Usa `node:sqlite` nativo (Node 24) en `server/data/convoy.db` + `server/data/receipts/` y expone el APK móvil desde `server/assets/`. |
+| `central-web/` | **Fuente real** de Central Web (Vite 6 + D3 v7) | Compila hacia `server/public/` con `emptyOutDir: true`. URLs centralizadas en `src/config.js`. |
 | `server/public/` | **Artefacto compilado** servido por Express/Node | **PROHIBIDO editar directamente**; cualquier cambio se sobrescribe en el build. |
 | `specs/` | Especificaciones vigentes + archivos históricos | Usar `README.md`, `PRODUCT_SPECIFICATION.md`, `UI_CONVENTIONS.md`, `WAZE_VISUAL_IDENTITY.md`, `TESTING_AND_OPERATIONS.md`. |
 | `run-dhu.sh` | Lanzador de Desktop Head Unit (DHU) en macOS | Soporta USB directo (`-u` / AOAPv2, sin ADB) y ADB (`--adb [serial]`, puerto `5277`). |
@@ -40,12 +40,14 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`specs/READM
 3. **Interfaz Kotlin:** Mantener `freeCompilerArgs += listOf("-Xjvm-default=all")` en `app/build.gradle.kts` para evitar `AbstractMethodError` en `HubListener`.
 4. **Segundo plano y mapa:** `ConvoyForegroundService` sostiene `PARTIAL_WAKE_LOCK`, `WifiLock` y tipo dinámico (`MEDIA_PLAYBACK` + `LOCATION` + `MICROPHONE`) para recibir PTT con pantalla bloqueada u otras apps en primer plano. `ConvoyMapView` conserva rotación con dos dedos y zoom cercano al centrar.
 5. **URL del servidor configurable:** Se define vía `local.properties` (`convoy.server.url=ws://...`) o propiedad Gradle `CONVOY_SERVER_URL`.
+6. **Publicación automática de APK:** Al compilar `mobile` (`assembleMobileDebug`, `installMobileDebug` o `assembleMobileRelease` firmado), `app/build.gradle.kts` copia automáticamente el APK resultante a `server/assets/convoy.apk` (omitiendo `*-unsigned.apk`).
 
 ### Central Web (`central-web/`) y Backend (`server/`)
 1. **Regla Vite:** Edita siempre en `central-web/` y ejecuta `npm run build` dentro de `central-web/` para regenerar `server/public/`. Si cambias assets estáticos o caché PWA, actualiza `central-web/static/sw.js`.
-2. **Paridad visual con móvil:** Mantener un único logo en la barra superior, botón PTT carmesí (`#991B1B`) únicamente con micrófono blanco centrado, 5 avatares de vehículo sincronizados y globos limpios en el mapa.
-3. **Gotcha D3 v7 (`DriverExpenseCharts.js`):** NO elimines `import 'd3-transition'` ni la referencia `_keepTransition = d3.transition`; Vite/Rollup eliminaría `Selection.prototype.transition` por tree-shaking.
-4. **Audio Web en Central:** Requiere gesto de usuario para desbloquear `AudioContext` (`ConvoyAudioEngine.js`).
+2. **Punto único de URLs y descarga del APK:** `central-web/src/config.js` centraliza `apiBaseUrl`, `wsUrl` y `devBackendPort` usando rutas relativas por defecto (sin acoplar a `localhost:8090`). Central Web expone el enlace **"Descargar la app Convoy"** hacia `/api/app/convoy.apk` (metadatos en `/api/app/info`, archivo en `server/assets/convoy.apk`).
+3. **Paridad visual con móvil:** Mantener un único logo en la barra superior, botón PTT carmesí (`#991B1B`) únicamente con micrófono blanco centrado, 5 avatares de vehículo sincronizados y globos limpios en el mapa.
+4. **Gotcha D3 v7 (`DriverExpenseCharts.js`):** NO elimines `import 'd3-transition'` ni la referencia `_keepTransition = d3.transition`; Vite/Rollup eliminaría `Selection.prototype.transition` por tree-shaking.
+5. **Audio Web en Central:** Requiere gesto de usuario para desbloquear `AudioContext` (`ConvoyAudioEngine.js`).
 
 ---
 
@@ -62,8 +64,9 @@ cd central-web && npm run dev
 # 3. Levantar servidor Node (:8090)
 node server/server.js
 
-# 4. Smoke test del bundle servido y API
-curl -s http://localhost:8090/ | grep -o 'accounts-back\|btn-audio-toggle\|/assets/index-[^"]*'
+# 4. Smoke test del bundle servido, API y descarga de APK
+curl -s http://localhost:8090/ | grep -o 'accounts-back\|btn-audio-toggle\|btn-download-apk\|/assets/index-[^"]*'
+curl -s http://localhost:8090/api/app/info
 ```
 
 ### Android (`mobile` y `automotive`)

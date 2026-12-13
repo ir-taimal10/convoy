@@ -2,7 +2,7 @@
  * Convoy PWA - Service Worker
  */
 
-const CACHE_NAME = 'convoy-central-v12';
+const CACHE_NAME = 'convoy-central-v13';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -43,8 +43,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Network-first for API and WebSockets
-  if (url.pathname.startsWith('/api') || url.protocol === 'ws:' || url.protocol === 'wss:') {
+  // Network-first for API, APK assets and WebSockets
+  if (
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.endsWith('.apk') ||
+    url.protocol === 'ws:' ||
+    url.protocol === 'wss:'
+  ) {
     return;
   }
 

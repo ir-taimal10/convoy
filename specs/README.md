@@ -25,9 +25,9 @@ Este directorio es la **fuente de verdad** de **Convoy** (app móvil Android par
 
 | Módulo | Ubicación | Fuente de verdad y build |
 | :--- | :--- | :--- |
-| **Central Web (Frontend)** | `central-web/` | **Vite + D3 v7**. Editar aquí (`src/`, `index.html`, `static/`). Compilar con `cd central-web && npm run build`, que limpia (`emptyOutDir: true`) y genera `server/public/`. **Nunca editar `server/public/` a mano.** |
-| **Servidor Relay + API** | `server/` | Node.js CommonJS (`node:sqlite` en `server/data/convoy.db`, recibos en `server/data/receipts/`, lugares en `server/data/places.json`). Puerto `8090` (`ws://190.66.84.199:8090` vía DMZ). |
-| **App Android / Auto** | `app/` | Kotlin (`applicationId = "com.convoy.radio"`). Flavors `mobile` (teléfono + Android Auto proyectado) y `automotive` (consola nativa Android Automotive OS). |
+| **Central Web (Frontend)** | `central-web/` | **Vite + D3 v7**. Editar aquí (`src/`, `index.html`, `static/`). URLs desacopladas en `src/config.js` y enlace **"Descargar la app Convoy"**. Compilar con `cd central-web && npm run build`, que limpia (`emptyOutDir: true`) y genera `server/public/`. **Nunca editar `server/public/` a mano.** |
+| **Servidor Relay + API** | `server/` | Node.js CommonJS (`node:sqlite` en `server/data/convoy.db`, recibos en `server/data/receipts/`, lugares en `server/data/places.json`, APK móvil en `server/assets/convoy.apk`). Puerto `8090` (`ws://190.66.84.199:8090` vía DMZ). |
+| **App Android / Auto** | `app/` | Kotlin (`applicationId = "com.convoy.radio"`). Flavors `mobile` (teléfono + Android Auto proyectado; copia automáticamente su APK a `server/assets/convoy.apk`) y `automotive` (consola nativa Android Automotive OS). |
 
 ---
 

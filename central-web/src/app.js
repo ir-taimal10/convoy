@@ -13,6 +13,7 @@ import { ConvoyMapEngine } from './ConvoyMapEngine.js';
 import { ConvoyGeolocationService } from './ConvoyGeolocationService.js';
 import { CentralAccountsPanel } from './CentralAccountsPanel.js';
 import { renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
+import { SERVER_CONFIG, getApiUrl } from './config.js';
 
 class ConvoyApp {
     constructor() {
@@ -28,6 +29,7 @@ class ConvoyApp {
         this.myCoords = null;
         this.heartbeatTimer = null;
         this.deferredInstallPrompt = null;
+        this.apkInfo = null;
 
         // Settings
         this.userName = localStorage.getItem('convoy_user_name') || 'Central Web';
@@ -71,6 +73,8 @@ class ConvoyApp {
 
         // 5. Bind User Interface Controls
         this.bindUiEvents();
+        this.bindApkDownloadLinks();
+        this.refreshApkAvailability();
         this.accounts.init();
 
         // 6. Register Service Worker for PWA
@@ -352,6 +356,65 @@ class ConvoyApp {
                     this.showToast('📱 En Safari: toca el botón Compartir y elige "Agregar a la pantalla de inicio"');
                 };
             }
+        }
+    }
+
+    async refreshApkAvailability() {
+        const links = document.querySelectorAll('[data-apk-download]');
+        if (!links.length) return null;
+
+        const defaultDownloadUrl = getApiUrl(SERVER_CONFIG.apkDownloadPath);
+        for (const link of links) {
+            link.setAttribute('href', defaultDownloadUrl);
+        }
+
+        try {
+            const res = await fetch(getApiUrl(SERVER_CONFIG.apkInfoPath), { cache: 'no-store' });
+            if (!res.ok) return null;
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('application/json')) {
+                return { serverOutdated: true };
+            }
+            const info = await res.json();
+            this.apkInfo = info;
+
+            const downloadUrl = getApiUrl(info.downloadUrl || SERVER_CONFIG.apkDownloadPath);
+            const sizeMb = info.size ? `${(info.size / (1024 * 1024)).toFixed(1)} MB` : '';
+            const titleText = info.available
+                ? `Descargar la app Convoy${sizeMb ? ` (${sizeMb})` : ''}`
+                : 'Descargar la app Convoy (APK pendiente de compilar)';
+
+            for (const link of links) {
+                link.setAttribute('href', downloadUrl);
+                link.setAttribute('title', titleText);
+                link.classList.toggle('unavailable', !info.available);
+            }
+            return info;
+        } catch (err) {
+            console.warn('[APK] Could not fetch APK metadata:', err);
+            return null;
+        }
+    }
+
+    bindApkDownloadLinks() {
+        const links = document.querySelectorAll('[data-apk-download]');
+        const fallbackUrl = getApiUrl(SERVER_CONFIG.apkDownloadPath);
+        for (const link of links) {
+            link.setAttribute('href', fallbackUrl);
+            link.addEventListener('click', async (e) => {
+                if (this.apkInfo?.available) {
+                    return;
+                }
+                e.preventDefault();
+                const latest = await this.refreshApkAvailability();
+                if (latest?.available) {
+                    window.location.assign(getApiUrl(latest.downloadUrl || SERVER_CONFIG.apkDownloadPath));
+                } else if (latest?.serverOutdated) {
+                    this.showToast('⚠️ Reinicia el servidor Node (node server/server.js) para activar la descarga del APK');
+                } else {
+                    this.showToast('⚠️ APK no disponible aún. Compila con ./gradlew assembleMobileDebug');
+                }
+            });
         }
     }
 
