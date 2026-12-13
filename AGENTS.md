@@ -82,7 +82,7 @@ curl -s http://localhost:8090/api/app/info
 - **Emulador AAOS (recomendado para probar pantalla de carro en macOS):**
   - AVD: `convoy_automotive_api34` (`automotive_1024p_landscape`).
   - Compilar e instalar el flavor automotriz: `./gradlew assembleAutomotiveDebug` y `adb -s <serial> install -r app/build/outputs/apk/automotive/debug/app-automotive-debug.apk`.
-  - Ejecutar `androidx.car.app.activity.CarAppActivity` (`CarMapScreen`, `NavigationTemplate`, `SurfaceCallback`, safe insets en `CarSurfaceRenderer.drawHudOverlay`).
+  - Ejecutar `androidx.car.app.activity.CarAppActivity` (`CarMapScreen`, `NavigationTemplate`, `SurfaceCallback`, safe insets en `CarSurfaceRenderer.drawSpeedometer`).
 - **Teléfono físico (ej. Samsung `SM-S916B`) + DHU:**
   - En Samsung, desactivar *Auto Blocker* si bloquea ADB por USB.
   - Android 16+ / Android Auto 18+ (`com.google.android.verifier`) puede ocultar APKs de desarrollo no firmados tras una espera de 24 h / reinicio.

@@ -24,16 +24,37 @@ class CarSurfaceRenderer(
     private val hub: ConvoyRealtimeHub
 ) : SurfaceCallback {
 
+    companion object {
+        private const val DEFAULT_CAR_ZOOM = 17
+        private const val MIN_ZOOM = 13
+        private const val MAX_ZOOM = 18
+    }
+
     private var surface: Surface? = null
     private var surfaceWidth: Int = 1280
     private var surfaceHeight: Int = 720
     private var visibleArea: Rect? = null
+    private var stableArea: Rect? = null
 
     private val isRendering = AtomicBoolean(false)
     private var renderThread: Thread? = null
 
-    // Map viewport scale: pixels per degree
-    private var zoomScale = 75000.0
+    @Volatile
+    private var currentZoom = DEFAULT_CAR_ZOOM
+
+    @Volatile
+    private var followMyVehicle = true
+
+    @Volatile
+    private var focusLat = hub.myLatitude
+
+    @Volatile
+    private var focusLng = hub.myLongitude
+
+    @Volatile
+    private var isInPanMode = false
+
+    private var cumulativeScale = 1f
 
     // Paints
     private val bgPaint = Paint().apply { color = Color.parseColor("#12161A") }
@@ -86,9 +107,28 @@ class CarSurfaceRenderer(
         isAntiAlias = true
     }
     private val badgeBgPaint = Paint().apply {
-        color = Color.parseColor("#D9182026")
+        color = Color.parseColor("#E6111317")
         style = Paint.Style.FILL
         isAntiAlias = true
+    }
+    private val badgeBorderPaint = Paint().apply {
+        color = Color.parseColor("#2E3440")
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+        isAntiAlias = true
+    }
+    private val speedValuePaint = Paint().apply {
+        color = Color.WHITE
+        textSize = 30f
+        isAntiAlias = true
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
+    private val speedUnitPaint = Paint().apply {
+        color = Color.parseColor("#9CA3AF")
+        textSize = 14f
+        isAntiAlias = true
+        textAlign = Paint.Align.CENTER
     }
     private val voiceWavePaint = Paint().apply {
         style = Paint.Style.STROKE
@@ -115,6 +155,54 @@ class CarSurfaceRenderer(
             "AREA_CHANGED",
             "Visible area: $visibleArea"
         )
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) {
+        this.stableArea = stableArea
+        com.convoy.auto.diagnostic.ConvoyLogger.d(
+            com.convoy.auto.diagnostic.ConvoyLogger.SYS_SURFACE,
+            "STABLE_AREA",
+            "Stable area: $stableArea"
+        )
+    }
+
+    fun recenter() {
+        followMyVehicle = true
+        currentZoom = DEFAULT_CAR_ZOOM
+        cumulativeScale = 1f
+    }
+
+    fun focusOn(lat: Double, lng: Double) {
+        focusLat = lat
+        focusLng = lng
+        followMyVehicle = false
+    }
+
+    fun setPanMode(enabled: Boolean) {
+        isInPanMode = enabled
+    }
+
+    override fun onScroll(distanceX: Float, distanceY: Float) {
+        val tileManager = com.convoy.auto.ConvoyApp.instance.tileManager
+        val baseLat = if (followMyVehicle) hub.myLatitude else focusLat
+        val baseLng = if (followMyVehicle) hub.myLongitude else focusLng
+        val (gx, gy) = tileManager.latLngToPixel(baseLat, baseLng, currentZoom)
+        val (newLat, newLng) = tileManager.pixelToLatLng(gx + distanceX, gy + distanceY, currentZoom)
+        focusLat = newLat.coerceIn(-85.0, 85.0)
+        focusLng = ((newLng + 540.0) % 360.0) - 180.0
+        followMyVehicle = false
+    }
+
+    override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
+        if (scaleFactor <= 0f) return
+        cumulativeScale *= scaleFactor
+        if (cumulativeScale >= 1.35f && currentZoom < MAX_ZOOM) {
+            currentZoom++
+            cumulativeScale = 1f
+        } else if (cumulativeScale <= 0.72f && currentZoom > MIN_ZOOM) {
+            currentZoom--
+            cumulativeScale = 1f
+        }
     }
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) {
@@ -185,10 +273,13 @@ class CarSurfaceRenderer(
 
         val myLat = hub.myLatitude
         val myLng = hub.myLongitude
+        val camLat = if (followMyVehicle) myLat else focusLat
+        val camLng = if (followMyVehicle) myLng else focusLng
 
         val tileManager = com.convoy.auto.ConvoyApp.instance.tileManager
-        val zoom = com.convoy.auto.map.TileManager.DEFAULT_ZOOM
-        val (centerGx, centerGy) = tileManager.latLngToPixel(myLat, myLng, zoom)
+        val zoom = currentZoom
+        val (centerGx, centerGy) = tileManager.latLngToPixel(camLat, camLng, zoom)
+        val (myGx, myGy) = tileManager.latLngToPixel(myLat, myLng, zoom)
 
         val minGx = centerGx - centerX
         val minGy = centerGy - centerY
@@ -221,16 +312,17 @@ class CarSurfaceRenderer(
             drawRoadNetwork(canvas, centerX, centerY)
         }
 
-        // 2. Radar Range Rings (500m, 1km, 2km)
-        val ring1Radius = 140f
-        val ring2Radius = 280f
-        val ring3Radius = 420f
-        canvas.drawCircle(centerX, centerY, ring1Radius, radarRingPaint)
-        canvas.drawCircle(centerX, centerY, ring2Radius, radarRingPaint)
-        canvas.drawCircle(centerX, centerY, ring3Radius, radarRingPaint)
+        val myPx = (myGx - minGx).toFloat()
+        val myPy = (myGy - minGy).toFloat()
 
-        // 2b. Draw Global Favorite Places (Waze Balloons)
-        for (place in hub.getFavoritePlaces()) {
+        // 2. Radar Range Rings around user's vehicle
+        canvas.drawCircle(myPx, myPy, 140f, radarRingPaint)
+        canvas.drawCircle(myPx, myPy, 280f, radarRingPaint)
+        canvas.drawCircle(myPx, myPy, 420f, radarRingPaint)
+
+        // 2b. Draw Global Favorite Places (clean Waze balloons without overlapping labels)
+        val places = hub.getFavoritePlaces()
+        for (place in places) {
             val (placeGx, placeGy) = tileManager.latLngToPixel(place.latitude, place.longitude, zoom)
             val px = (placeGx - minGx).toFloat()
             val py = (placeGy - minGy).toFloat()
@@ -241,8 +333,8 @@ class CarSurfaceRenderer(
                     py = py,
                     category = place.category,
                     title = place.title,
-                    scale = 0.9f,
-                    showTitle = true
+                    scale = 0.85f,
+                    showTitle = false
                 )
             }
         }
@@ -257,11 +349,11 @@ class CarSurfaceRenderer(
             drawPeerMarker(canvas, peer, px, py, pulsePhase)
         }
 
-        // 5. Draw User's Vehicle (Center)
-        drawUserVehicle(canvas, centerX, centerY, hub.myBearing, hub.isMyMicActive, pulsePhase)
+        // 5. Draw User's Vehicle at its real projected position
+        drawUserVehicle(canvas, myPx, myPy, hub.myBearing, hub.isMyMicActive, pulsePhase)
 
-        // 6. Draw Automotive HUD Stats (Top Left)
-        drawHudOverlay(canvas, peers)
+        // 6. Draw Waze-style circular speedometer (Bottom Left)
+        drawSpeedometer(canvas)
     }
 
     private fun drawRoadNetwork(canvas: Canvas, cx: Float, cy: Float) {
@@ -300,16 +392,6 @@ class CarSurfaceRenderer(
             scale = 1.0f,
             isSelf = true
         )
-
-        // "Tú" Label badge
-        val badgeW = 60f
-        val badgeH = 26f
-        canvas.drawRoundRect(
-            cx - badgeW / 2, cy + 34f,
-            cx + badgeW / 2, cy + 34f + badgeH,
-            12f, 12f, badgeBgPaint
-        )
-        canvas.drawText("Tú", cx - 14f, cy + 54f, textPaint)
     }
 
     private fun drawPeerMarker(
@@ -359,29 +441,18 @@ class CarSurfaceRenderer(
         canvas.drawText(subColor, badgeLeft + 36f, badgeTop + 46f, subTextPaint)
     }
 
-    private fun drawHudOverlay(canvas: Canvas, peers: List<ConvoyPeer>) {
-        val safeLeft = (visibleArea?.left?.toFloat() ?: 0f) + 24f
-        val safeTop = maxOf(32f, (visibleArea?.top?.toFloat() ?: 0f) + 12f)
-        val overlayLeft = safeLeft
-        val overlayTop = safeTop
-        val overlayW = 280f
-        val overlayH = 76f
+    private fun drawSpeedometer(canvas: Canvas) {
+        val safeRect = stableArea ?: visibleArea
+        val rightEdge = stableArea?.right?.toFloat()
+            ?: ((visibleArea?.right?.toFloat() ?: surfaceWidth.toFloat()) - 110f)
+        val safeBottom = safeRect?.bottom?.toFloat() ?: surfaceHeight.toFloat()
+        val radius = 44f
+        val cx = rightEdge - 14f - radius
+        val cy = safeBottom - 16f - radius
 
-        canvas.drawRoundRect(
-            overlayLeft, overlayTop,
-            overlayLeft + overlayW, overlayTop + overlayH,
-            18f, 18f, badgeBgPaint
-        )
-
-        // Convoy Status Title
-        canvas.drawText("CONVOY ACTIVO", overlayLeft + 20f, overlayTop + 32f, textPaint)
-        val peersTalking = peers.count { it.isTalking }
-        val statusText = if (peersTalking > 0) {
-            "🔴 Recibiendo voz de amigo"
-        } else {
-            "${peers.size} amigos conectados en ruta"
-        }
-        subTextPaint.color = if (peersTalking > 0) Color.parseColor("#FF5252") else Color.parseColor("#00E676")
-        canvas.drawText(statusText, overlayLeft + 20f, overlayTop + 58f, subTextPaint)
+        canvas.drawCircle(cx, cy, radius, badgeBgPaint)
+        canvas.drawCircle(cx, cy, radius, badgeBorderPaint)
+        canvas.drawText("${hub.mySpeedKmH}", cx, cy + 6f, speedValuePaint)
+        canvas.drawText("km/h", cx, cy + 25f, speedUnitPaint)
     }
 }

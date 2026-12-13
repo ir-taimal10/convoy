@@ -30,18 +30,11 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext),
     private val audioManager = ConvoyApp.instance.audioManager
     private val surfaceRenderer = CarSurfaceRenderer(hub)
 
-    private var currentPeerSpeakingName: String? = null
-
     init {
         lifecycle.addObserver(this)
         hub.addListener(this)
 
         audioManager.onPttStateChangeListener = { _, _ ->
-            invalidate()
-        }
-
-        audioManager.onPeerVoiceActiveListener = { peerName, isActive ->
-            currentPeerSpeakingName = if (isActive) peerName else null
             invalidate()
         }
     }
@@ -109,27 +102,101 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext),
 
     override fun onGetTemplate(): Template {
         val isTransmitting = audioManager.isTransmitting()
+        val isMuted = hub.isAudioMuted
+        val peersCount = hub.getPeers().size
 
-        // 1. ActionStrip (Top / Side bar in Android Auto)
+        val whiteTint = CarColor.createCustom(android.graphics.Color.WHITE, android.graphics.Color.WHITE)
+        val cyanTint = CarColor.createCustom(android.graphics.Color.parseColor("#33CCFF"), android.graphics.Color.parseColor("#33CCFF"))
+        val greenTint = CarColor.createCustom(android.graphics.Color.parseColor("#00D664"), android.graphics.Color.parseColor("#00D664"))
+        val yellowTint = CarColor.createCustom(android.graphics.Color.parseColor("#FECA14"), android.graphics.Color.parseColor("#FECA14"))
+        val coralTint = CarColor.createCustom(android.graphics.Color.parseColor("#FE5F55"), android.graphics.Color.parseColor("#FE5F55"))
+        val pttCrimson = CarColor.createCustom(android.graphics.Color.parseColor("#991B1B"), android.graphics.Color.parseColor("#991B1B"))
+        val pttCoral = CarColor.createCustom(android.graphics.Color.parseColor("#FE5F55"), android.graphics.Color.parseColor("#FE5F55"))
+
+        val focusOnCoords: (Double, Double) -> Unit = { lat, lng ->
+            surfaceRenderer.focusOn(lat, lng)
+        }
+
+        // 1. ActionStrip (4 circular Waze-style actions at top right)
         val actionStripBuilder = ActionStrip.Builder()
 
-        // Push-to-Talk Action Button
-        val pttIconRes = if (isTransmitting) R.drawable.ic_mic_active else R.drawable.ic_mic_ptt
-        val pttIconColor = if (isTransmitting) CarColor.RED else CarColor.DEFAULT
-
-        val pttAction = Action.Builder()
-            .setTitle(
-                if (isTransmitting) {
-                    carContext.getString(R.string.action_ptt_transmitting)
-                } else if (currentPeerSpeakingName != null) {
-                    "📻 $currentPeerSpeakingName hablando"
-                } else {
-                    carContext.getString(R.string.action_ptt)
+        // 1a. Menú Convoy (Conductor, Caja, Sala, Amigos, Sitios)
+        actionStripBuilder.addAction(
+            Action.Builder()
+                .setIcon(
+                    CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_menu))
+                        .setTint(whiteTint)
+                        .build()
+                )
+                .setOnClickListener {
+                    screenManager.push(ConvoyMenuScreen(carContext, focusOnCoords))
                 }
-            )
+                .build()
+        )
+
+        // 1b. Sitios en ruta (Globos globales)
+        actionStripBuilder.addAction(
+            Action.Builder()
+                .setIcon(
+                    CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_place_pin))
+                        .setTint(yellowTint)
+                        .build()
+                )
+                .setOnClickListener {
+                    screenManager.push(CarPlacesScreen(carContext, focusOnCoords))
+                }
+                .build()
+        )
+
+        // 1c. Silenciar / Activar radio PTT
+        actionStripBuilder.addAction(
+            Action.Builder()
+                .setIcon(
+                    CarIcon.Builder(
+                        IconCompat.createWithResource(
+                            carContext,
+                            if (isMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+                        )
+                    )
+                        .setTint(if (isMuted) coralTint else greenTint)
+                        .build()
+                )
+                .setOnClickListener {
+                    val newMuted = !isMuted
+                    hub.setAudioMuted(newMuted)
+                    carContext.getCarService(AppManager::class.java).showToast(
+                        if (newMuted) "Radio silenciada" else "Radio activa",
+                        androidx.car.app.CarToast.LENGTH_SHORT
+                    )
+                    invalidate()
+                }
+                .build()
+        )
+
+        // 1d. Miembros del Convoy
+        actionStripBuilder.addAction(
+            Action.Builder()
+                .setIcon(
+                    CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_group_peers))
+                        .setTint(if (peersCount > 0) cyanTint else whiteTint)
+                        .build()
+                )
+                .setOnClickListener {
+                    screenManager.push(PeersListScreen(carContext, focusOnCoords))
+                }
+                .build()
+        )
+
+        // 2. Map ActionStrip (Bottom-right controls: Primary Crimson PTT + Recenter + Pan)
+        val mapActionStripBuilder = ActionStrip.Builder()
+
+        val pttIconRes = if (isTransmitting) R.drawable.ic_mic_active else R.drawable.ic_mic_ptt
+        val pttAction = Action.Builder()
+            .setFlags(Action.FLAG_PRIMARY or Action.FLAG_IS_PERSISTENT)
+            .setBackgroundColor(if (isTransmitting) pttCoral else pttCrimson)
             .setIcon(
                 CarIcon.Builder(IconCompat.createWithResource(carContext, pttIconRes))
-                    .setTint(pttIconColor)
+                    .setTint(whiteTint)
                     .build()
             )
             .setOnClickListener {
@@ -146,31 +213,16 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext),
                 invalidate()
             }
             .build()
-        actionStripBuilder.addAction(pttAction)
+        mapActionStripBuilder.addAction(pttAction)
 
-        // Convoy Peers List Action
-        val peersAction = Action.Builder()
-            .setIcon(
-                CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_group_peers))
-                    .setTint(CarColor.GREEN)
-                    .build()
-            )
-            .setTitle("${hub.getPeers().size} Amigos")
-            .setOnClickListener {
-                screenManager.push(PeersListScreen(carContext))
-            }
-            .build()
-        actionStripBuilder.addAction(peersAction)
-
-        // 2. Map ActionStrip (Floating map controls)
-        val mapActionStripBuilder = ActionStrip.Builder()
         val centerMapAction = Action.Builder()
             .setIcon(
                 CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_my_location))
-                    .setTint(CarColor.BLUE)
+                    .setTint(cyanTint)
                     .build()
             )
             .setOnClickListener {
+                surfaceRenderer.recenter()
                 carContext.getCarService(AppManager::class.java).showToast(
                     "Centrando en tu vehículo",
                     androidx.car.app.CarToast.LENGTH_SHORT
@@ -179,10 +231,15 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext),
             .build()
         mapActionStripBuilder.addAction(centerMapAction)
 
+        mapActionStripBuilder.addAction(Action.PAN)
+
         // 3. Assemble NavigationTemplate
         return NavigationTemplate.Builder()
             .setActionStrip(actionStripBuilder.build())
             .setMapActionStrip(mapActionStripBuilder.build())
+            .setPanModeListener { isInPanMode ->
+                surfaceRenderer.setPanMode(isInPanMode)
+            }
             .build()
     }
 

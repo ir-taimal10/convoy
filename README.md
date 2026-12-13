@@ -17,9 +17,9 @@ La aplicación está construida sobre la biblioteca oficial **Android for Cars A
 
 - **`ConvoyCarAppService`** (`CarAppService`): Servicio de fondo registrado en el `AndroidManifest.xml` con categoría `androidx.car.app.category.NAVIGATION`. Permite a Android Auto y Android Automotive OS descubrir y lanzar la app en el vehículo.
 - **`ConvoySession`** (`Session`): Gestiona el ciclo de vida de la sesión del automóvil y crea la pantalla inicial.
-- **`CarMapScreen`** (`Screen` con `NavigationTemplate`): Pantalla principal en Android Auto. Administra la barra de acciones (`ActionStrip`) con el botón **Push to Talk** interactivo y el acceso a la lista de amigos del convoy.
-- **`CarSurfaceRenderer`** (`SurfaceCallback`): Motor de renderizado vectorial sobre la superficie de navegación del automóvil. Dibuja calles, carreteras, cuadrículas, anillos de radar, posición del vehículo con cono de luz y los marcadores de tus amigos con ondas sonoras animadas cuando hablan.
-- **`PeersListScreen`** (`ListTemplate`): Pantalla secundaria que lista los miembros del convoy, su distancia en kilómetros, velocidad y estado de voz.
+- **`CarMapScreen`** (`Screen` con `NavigationTemplate`): Pantalla principal en Android Auto. Administra `ActionStrip` (4 botones solo ícono: Menú, Sitios, Audio y Amigos) y `MapActionStrip` (PTT primario carmesí `#991B1B`, Centrar y `Action.PAN`).
+- **`CarSurfaceRenderer`** (`SurfaceCallback`): Motor de renderizado vectorial sobre la superficie del automóvil con soporte de scroll/escala. Dibuja mapa oscuro, anillos de radar, globos limpios (`showTitle = false`), avatares de flota con ondas PTT y velocímetro circular (`km/h`) junto al botón PTT.
+- **`ConvoyMenuScreen` / `CarRoomsScreen` / `CarPlacesScreen` / `PeersListScreen`** (`ListTemplate`): Subpantallas vehiculares (máximo 6 ítems) para consultar caja/viaje en solo lectura, cambiar de sala, centrar el mapa en sitios o compañeros y controlar el audio.
 - **`PttAudioManager`**: Gestor de audio que controla:
   - Grabación con `AudioRecord` (16 kHz, PCM 16-bit).
   - Reproducción instantánea con `AudioTrack` y liberación de memoria.
@@ -45,7 +45,10 @@ android-auto/
 │       │   │   ├── ConvoyCarAppService.kt   # Servicio principal para Android Auto
 │       │   │   ├── ConvoySession.kt         # Sesión automotriz
 │       │   │   └── screens/
-│       │   │       ├── CarMapScreen.kt      # Mapa principal + Botón Push to Talk
+│       │   │       ├── CarMapScreen.kt      # Mapa principal + ActionStrip/MapActionStrip (solo íconos)
+│       │   │       ├── ConvoyMenuScreen.kt  # Menú vehicular (perfil/caja, salas, amigos, sitios, audio)
+│       │   │       ├── CarPlacesScreen.kt   # Sitios globales cercanos en ruta
+│       │   │       ├── CarRoomsScreen.kt    # Selector rápido de sala de radio
 │       │   │       └── PeersListScreen.kt   # Lista de amigos conectados en el convoy
 │       │   ├── map/
 │       │   │   ├── CarSurfaceRenderer.kt    # Renderizado en SurfaceCallback del auto

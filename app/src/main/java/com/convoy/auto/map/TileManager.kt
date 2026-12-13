@@ -130,6 +130,14 @@ class TileManager(private val context: Context) {
         return Pair(x, y)
     }
 
+    // Convert global Web Mercator pixel coordinates at zoom z back to (lat, lng)
+    fun pixelToLatLng(px: Double, py: Double, zoom: Int = DEFAULT_ZOOM): Pair<Double, Double> {
+        val n = 2.0.pow(zoom.toDouble())
+        val lng = (px / (n * TILE_SIZE)) * 360.0 - 180.0
+        val latRad = kotlin.math.atan(kotlin.math.sinh(PI * (1.0 - 2.0 * py / (n * TILE_SIZE))))
+        return Pair(Math.toDegrees(latRad), lng)
+    }
+
     // Convert (lat, lng) to tile coordinate (tileX, tileY) at zoom z
     fun latLngToTileCoord(lat: Double, lng: Double, zoom: Int = DEFAULT_ZOOM): TileCoord {
         val n = 2.0.pow(zoom.toDouble())
