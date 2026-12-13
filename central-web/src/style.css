@@ -105,70 +105,24 @@ html, body {
     color: var(--accent-cyan);
 }
 
-.top-indicators {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.status-pill {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    padding: 5px 10px;
-    border-radius: 20px;
-    border: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.04);
-}
-
-.status-dot {
-    width: 8px;
-    height: 8px;
+.status-dot-badge {
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
+    flex-shrink: 0;
+    margin-left: 2px;
+    background: var(--accent-amber);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.status-pill.online {
-    color: var(--accent-green);
-    border-color: rgba(0, 230, 118, 0.3);
-    background: rgba(0, 230, 118, 0.08);
-}
-.status-pill.online .status-dot {
+.status-dot-badge.online {
     background: var(--accent-green);
     box-shadow: 0 0 8px var(--accent-green);
 }
 
-.status-pill.offline {
-    color: var(--accent-amber);
-    border-color: rgba(255, 171, 0, 0.3);
-}
-.status-pill.offline .status-dot {
+.status-dot-badge.offline {
     background: var(--accent-amber);
-}
-
-.room-pill {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(0, 229, 255, 0.08);
-    border: 1px solid rgba(0, 229, 255, 0.25);
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-family: var(--font-hud);
-}
-
-.room-pill .room-label {
-    font-size: 0.65rem;
-    color: var(--text-secondary);
-    font-weight: 700;
-}
-
-.room-pill #room-badge {
-    font-size: 0.85rem;
-    color: var(--accent-cyan);
-    font-weight: 800;
+    box-shadow: none;
 }
 
 .top-actions {
@@ -198,75 +152,33 @@ html, body {
 }
 
 .icon-btn.install-btn {
-    width: auto;
-    padding: 0 12px;
-    gap: 6px;
-    font-size: 0.75rem;
-    font-weight: 700;
     color: var(--accent-green);
-    border-color: rgba(0, 230, 118, 0.3);
-    background: rgba(0, 230, 118, 0.1);
+    border-color: rgba(0, 230, 118, 0.35);
+    background: rgba(0, 230, 118, 0.12);
 }
 
 .icon-btn.apk-download-btn {
-    width: auto;
-    padding: 0 12px;
-    gap: 6px;
-    font-size: 0.8rem;
-    font-weight: 700;
     text-decoration: none;
     color: var(--accent-green);
     border-color: rgba(0, 214, 100, 0.45);
     background: rgba(0, 214, 100, 0.12);
-    white-space: nowrap;
 }
 
-.icon-btn.apk-download-btn:hover {
+.icon-btn.apk-download-btn:hover,
+.icon-btn.install-btn:hover {
     background: rgba(0, 214, 100, 0.22);
     border-color: var(--accent-green);
 }
 
-.apk-download-btn.unavailable,
-.apk-download-card.unavailable {
+.apk-download-btn.unavailable {
     opacity: 0.65;
 }
 
 .drawer-footer {
     padding: 12px;
     border-top: 1px solid var(--border-subtle);
-}
-
-.apk-download-card {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 8px;
-    width: 100%;
-    padding: 11px 14px;
-    border-radius: 14px;
-    border: 1px solid rgba(0, 214, 100, 0.45);
-    background: rgba(0, 214, 100, 0.12);
-    color: var(--accent-green);
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: all 0.2s ease;
-}
-
-.apk-download-card:hover {
-    background: rgba(0, 214, 100, 0.22);
-    border-color: var(--accent-green);
-}
-
-@media (max-width: 959px) {
-    .icon-btn.apk-download-btn {
-        width: 40px;
-        padding: 0;
-    }
-
-    .icon-btn.apk-download-btn span {
-        display: none;
-    }
 }
 
 @media (min-width: 960px) {
@@ -300,12 +212,12 @@ html, body {
 #tactical-map {
     width: 100%;
     height: 100%;
-    background: #090D12;
+    background: #1C2B3B;
 }
 
-/* Tactical Dark Night Mode Filter for OpenStreetMap (Zero Watermarks, 100% Free) */
+/* Waze Dark Night Mode Filter matching Android TileManager.kt ColorMatrix */
 .tactical-osm-tiles .leaflet-tile {
-    filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(40%);
+    filter: url(#convoy-waze-night-tiles);
 }
 
 /* TACTICAL HUD OVERLAY */
@@ -356,23 +268,27 @@ html, body {
 }
 
 .map-btn {
-    width: 44px;
-    height: 44px;
-    background: rgba(9, 13, 18, 0.85);
+    width: 46px;
+    height: 46px;
+    background: rgba(17, 19, 23, 0.92);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border-subtle);
-    border-radius: 10px;
+    border-radius: 50%;
     color: var(--text-primary);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
     transition: all 0.2s ease;
 }
 
+#btn-recenter {
+    color: var(--accent-cyan);
+}
+
 .map-btn:hover {
-    background: rgba(28, 36, 48, 0.95);
+    background: rgba(34, 38, 45, 0.98);
     color: var(--accent-cyan);
     border-color: var(--border-glow);
 }
@@ -410,52 +326,68 @@ html, body {
 
 .heading-cone {
     position: absolute;
-    width: 120px;
-    height: 120px;
-    top: -60px;
-    left: -36px;
-    background: radial-gradient(circle at 50% 100%, rgba(0, 229, 255, 0.18) 0%, transparent 70%);
-    clip-path: polygon(50% 100%, 0 0, 100% 0);
+    width: 128px;
+    height: 128px;
+    top: -64px;
+    left: -40px;
+    background: radial-gradient(circle at 50% 100%, rgba(51, 204, 255, 0.16) 0%, transparent 72%);
+    clip-path: polygon(50% 100%, 8% 0, 92% 0);
     pointer-events: none;
 }
 
 .vehicle-badge {
     position: absolute;
-    top: 50px;
+    bottom: 48px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(9, 13, 18, 0.9);
+    background: rgba(32, 33, 36, 0.92);
     border: 1px solid var(--border-subtle);
-    border-left: 3px solid var(--accent-green);
-    padding: 3px 8px;
-    border-radius: 6px;
+    padding: 5px 10px;
+    border-radius: 14px;
     white-space: nowrap;
     display: flex;
     align-items: center;
-    gap: 5px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
-}
-
-.my-badge {
-    border-left-color: var(--accent-cyan);
+    gap: 7px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
 }
 
 .badge-dot {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.badge-text-stack {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.18;
 }
 
 .badge-name {
-    font-size: 0.72rem;
+    font-size: 0.76rem;
     font-weight: 700;
     color: var(--text-primary);
+    max-width: 118px;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .badge-speed {
-    font-size: 0.68rem;
-    font-family: var(--font-hud);
-    color: var(--accent-amber);
+    font-size: 0.66rem;
+    font-family: var(--font-ui);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.is-talking .vehicle-badge {
+    border-color: rgba(254, 95, 85, 0.75);
+}
+
+.is-talking .badge-speed {
+    color: #FE5F55;
     font-weight: 700;
 }
 
@@ -499,7 +431,7 @@ html, body {
     right: -340px;
     width: 320px;
     height: 100%;
-    background: rgba(14, 19, 26, 0.95);
+    background: rgba(32, 33, 36, 0.96);
     backdrop-filter: blur(20px);
     border-left: 1px solid var(--border-subtle);
     z-index: 800;
@@ -551,16 +483,16 @@ html, body {
 }
 
 .peer-card {
-    background: rgba(255, 255, 255, 0.04);
+    background: #22262D;
     border: 1px solid var(--border-subtle);
-    border-radius: 10px;
+    border-radius: 14px;
     padding: 12px;
     transition: all 0.2s ease;
 }
 
 .peer-card.talking {
-    border-color: var(--accent-ptt);
-    background: rgba(255, 23, 68, 0.12);
+    border-color: #FE5F55;
+    background: rgba(254, 95, 85, 0.14);
 }
 
 .peer-header {
@@ -572,12 +504,12 @@ html, body {
 .peer-avatar {
     width: 36px;
     height: 36px;
-    background: rgba(0, 230, 118, 0.15);
-    border-radius: 8px;
+    background: rgba(51, 204, 255, 0.12);
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--accent-green);
+    color: var(--accent-cyan);
     font-size: 1rem;
 }
 
@@ -639,11 +571,10 @@ html, body {
 #bottom-controller {
     background: #202124;
     border-top: 1px solid var(--border-subtle);
-    padding: 12px 16px 20px 16px;
+    padding: 10px 16px 14px 16px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 12px;
     z-index: 1000;
 }
 
@@ -974,13 +905,9 @@ html, body {
    PHASE 2: CENTRAL ACCOUNTS & RECEIPTS PANEL
 ----------------------------------------- */
 .accounts-btn {
-    width: auto !important;
-    padding: 0 12px !important;
-    gap: 6px;
     border-color: rgba(51, 204, 255, 0.45) !important;
     color: var(--accent-cyan) !important;
-    font-weight: 700;
-    font-size: 0.8rem;
+    background: rgba(51, 204, 255, 0.1) !important;
 }
 
 .accounts-panel {

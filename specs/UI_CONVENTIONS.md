@@ -38,9 +38,16 @@ Todos los menús principales, submenús y modales en la app Android deben cumpli
 
 ---
 
-## 3. Reglas de Microtexto (Copy Conciso)
+## 3. Reglas de Minimalismo, Botones Solo-Ícono y Microtexto
 
-La interfaz en cabina exige textos cortos, claros y sin explicaciones redundantes entre paréntesis:
+La interfaz en cabina y en la ventana principal exige **cero ruido visual**, inspirada en el mapa limpio de Waze:
+
+1. **Preferencia obligatoria de botones solo con ícono:** Todo botón o control nuevo agregado a barras superiores (`#top-bar`), controles flotantes sobre el mapa o barras de acción (`ActionStrip`) debe renderizarse **únicamente con su ícono** (sin etiquetas de texto al lado como `"Descargar la app Convoy"`, `"Cuentas"` o `"Instalar"`). Siempre incluir `title` + `aria-label` (Web) o `contentDescription` (Android) para accesibilidad y tooltip.
+2. **Los 3 estilos aprobados de botón solo-ícono (`40×40` en Web / `48×48dp` en Android):**
+   * **Squircle acentuado:** cuadrado redondeado (`border-radius: 10px`–`12px`) con fondo tintado suave, borde de acento e ícono en el color semántico (ej. verde `#00D664` para descargar/instalar, cian `#33CCFF` para cuentas).
+   * **Squircle neutro oscuro:** cuadrado redondeado sobre superficie oscura (`rgba(255,255,255,0.06)` / `#22262D`), borde `#2E3440` e ícono blanco `#FFFFFF`.
+   * **Ícono limpio sin marco (*ghost / borderless*):** solo el glifo blanco `#FFFFFF` sobre fondo transparente sin borde (ideal para cerrar, volver o acciones secundarias limpias).
+3. **Copy conciso donde sí aplique texto:** Reservar texto únicamente para títulos de diálogo, filas de menú, pestañas, botones de envío dentro de formularios y píldoras de estado mínimas, evitando explicaciones redundantes entre paréntesis:
 
 | Contexto | ✅ Forma Aprobada | ❌ Evitar |
 | :--- | :--- | :--- |
@@ -78,7 +85,7 @@ Para conservar paridad visual 1:1 entre la app del celular y Central Web:
    * Los 5 globos globales usan las categorías de servidor (`FOOD`, `HOTEL`, `TIRE_SHOP`, `WORKSHOP`, `MEETING_POINT`) renderizados solo con la gota SVG limpia sobre el mapa (sin tarjetas flotantes tapando calles; el detalle abre al tocarlo).
    * Los 5 avatares de vehículo (`triangle`, `truck_red`, `truck_cyan`, `truck_dark`, `truck_orange`) se dibujan en vector idéntico al móvil en mapa, lista lateral, tabla de flota y selector de gráficas.
 4. **Separación de roles en flota:** los clientes con rol `CENTRAL` (`central_*`) nunca deben mostrarse como vehículos dentro de *Flota y cajas*.
-5. **Enlace de descarga del APK y URLs desacopladas:** Central Web incluye el enlace **"Descargar la app Convoy"** en la barra superior (`#btn-download-apk`) y en el pie del panel de vehículos en pantallas `< 960px` (`#drawer-download-apk`). Todas las rutas HTTP/WS se resuelven desde un punto único ([config.js](file:///Users/Ivan/DV/android-auto/central-web/src/config.js)) usando rutas relativas al origen actual por defecto.
+5. **Barra superior y lienzo limpios sin ruido visual:** Central Web mantiene toda la barra superior (`.top-actions`) con botones **solo-ícono** (`#btn-download-apk`, `#btn-audio-toggle`, `#btn-accounts`, `#btn-pwa-install`, `#drawer-toggle`, `#btn-settings`) sin etiquetas de texto visibles (`title` y `aria-label` para tooltip), y solo un punto compacto `#conn-status` (sin píldoras `EN LÍNEA` / `SALA GENERAL`, sin tarjetas `VELOCIDAD` / `COORDENADAS` sobre el mapa, sin banner `"Canal listo • Sala ..."` sobre el PTT y sin encabezado redundante `"Vehículos en Convoy"` en el panel lateral). El enlace de descarga del APK apunta a `/api/app/convoy.apk` tanto en `#btn-download-apk` como en `#drawer-download-apk`. Todas las rutas HTTP/WS se resuelven desde un punto único ([config.js](file:///Users/Ivan/DV/android-auto/central-web/src/config.js)) usando rutas relativas al origen actual por defecto.
 
 ---
 

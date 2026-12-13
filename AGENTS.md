@@ -44,10 +44,13 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`specs/READM
 
 ### Central Web (`central-web/`) y Backend (`server/`)
 1. **Regla Vite:** Edita siempre en `central-web/` y ejecuta `npm run build` dentro de `central-web/` para regenerar `server/public/`. Si cambias assets estáticos o caché PWA, actualiza `central-web/static/sw.js`.
-2. **Punto único de URLs y descarga del APK:** `central-web/src/config.js` centraliza `apiBaseUrl`, `wsUrl` y `devBackendPort` usando rutas relativas por defecto (sin acoplar a `localhost:8090`). Central Web expone el enlace **"Descargar la app Convoy"** hacia `/api/app/convoy.apk` (metadatos en `/api/app/info`, archivo en `server/assets/convoy.apk`).
-3. **Paridad visual con móvil:** Mantener un único logo en la barra superior, botón PTT carmesí (`#991B1B`) únicamente con micrófono blanco centrado, 5 avatares de vehículo sincronizados y globos limpios en el mapa.
-4. **Gotcha D3 v7 (`DriverExpenseCharts.js`):** NO elimines `import 'd3-transition'` ni la referencia `_keepTransition = d3.transition`; Vite/Rollup eliminaría `Selection.prototype.transition` por tree-shaking.
-5. **Audio Web en Central:** Requiere gesto de usuario para desbloquear `AudioContext` (`ConvoyAudioEngine.js`).
+2. **Botones e ítems minimalistas solo con ícono y cero ruido visual (preferencia obligatoria estilo Waze):**
+   * Al agregar cualquier botón o nuevo control en barras superiores, controles flotantes sobre el mapa o barras de acción, **evitar textos innecesarios** junto al ícono (como píldoras largas de `"Descargar la app Convoy"`). Usar **solo ícono** (con `title` + `aria-label` / `contentDescription` para tooltip y accesibilidad) en uno de los 3 estilos aprobados: squircle con acento tintado (`40×40`), squircle neutro oscuro (`40×40`), o ícono limpio sin marco (*ghost/borderless*).
+   * **Prohibido** agregar píldoras o tarjetas de texto decorativo/redundante sobre el mapa o barras (`EN LÍNEA`, `SALA GENERAL`, `VELOCIDAD` / `COORDENADAS`, `Canal listo • Sala ...` sobre el PTT, o encabezados redundantes en paneles laterales); representar estado de conexión con un punto compacto (`status-dot-badge`).
+3. **Punto único de URLs y descarga del APK:** `central-web/src/config.js` centraliza `apiBaseUrl`, `wsUrl` y `devBackendPort` usando rutas relativas por defecto (sin acoplar a `localhost:8090`). Central Web expone el botón solo-ícono de descarga del APK (`#btn-download-apk`) hacia `/api/app/convoy.apk` (metadatos en `/api/app/info`, archivo en `server/assets/convoy.apk`).
+4. **Paridad visual con móvil:** Mantener un único logo en la barra superior, botón PTT carmesí (`#991B1B`) únicamente con micrófono blanco centrado, 5 avatares de vehículo sincronizados y globos limpios en el mapa.
+5. **Gotcha D3 v7 (`DriverExpenseCharts.js`):** NO elimines `import 'd3-transition'` ni la referencia `_keepTransition = d3.transition`; Vite/Rollup eliminaría `Selection.prototype.transition` por tree-shaking.
+6. **Audio Web en Central:** Requiere gesto de usuario para desbloquear `AudioContext` (`ConvoyAudioEngine.js`).
 
 ---
 
