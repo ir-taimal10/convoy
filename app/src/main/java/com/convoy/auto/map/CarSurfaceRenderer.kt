@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.Surface
 import androidx.car.app.SurfaceCallback
@@ -25,9 +26,8 @@ class CarSurfaceRenderer(
 ) : SurfaceCallback {
 
     companion object {
-        private const val DEFAULT_CAR_ZOOM = 17
-        private const val MIN_ZOOM = 13
-        private const val MAX_ZOOM = 18
+        private const val MIN_ZOOM = 4
+        private const val MAX_ZOOM = 19
     }
 
     private var surface: Surface? = null
@@ -40,7 +40,10 @@ class CarSurfaceRenderer(
     private var renderThread: Thread? = null
 
     @Volatile
-    private var currentZoom = DEFAULT_CAR_ZOOM
+    private var zoomLevel = MapZoomLevel.LOCAL
+
+    @Volatile
+    private var currentZoom = zoomLevel.carZoom
 
     @Volatile
     private var followMyVehicle = true
@@ -166,9 +169,22 @@ class CarSurfaceRenderer(
         )
     }
 
-    fun recenter() {
+    fun getZoomLevel(): MapZoomLevel = zoomLevel
+
+    fun isFollowing(): Boolean = followMyVehicle
+
+    fun cycleZoomOrRecenter(): MapZoomLevel {
+        zoomLevel = if (!followMyVehicle) MapZoomLevel.LOCAL else zoomLevel.next()
         followMyVehicle = true
-        currentZoom = DEFAULT_CAR_ZOOM
+        currentZoom = zoomLevel.carZoom
+        cumulativeScale = 1f
+        return zoomLevel
+    }
+
+    fun recenter() {
+        zoomLevel = MapZoomLevel.LOCAL
+        followMyVehicle = true
+        currentZoom = zoomLevel.carZoom
         cumulativeScale = 1f
     }
 
@@ -292,15 +308,24 @@ class CarSurfaceRenderer(
         val minTy = kotlin.math.floor(minGy / tileSize).toInt()
         val maxTy = kotlin.math.floor(maxGy / tileSize).toInt()
 
-        // 1. Draw Real City Map Tiles
+        // 1. Draw Real City Map Tiles (with ancestor fallback during zoom transitions)
         var tilesDrawn = 0
         for (tx in minTx..maxTx) {
             for (ty in minTy..maxTy) {
                 val tileX = (tx * tileSize - minGx).toFloat()
                 val tileY = (ty * tileSize - minGy).toFloat()
-                val tileBitmap = tileManager.getTile(com.convoy.auto.map.TileManager.TileCoord(tx, ty, zoom))
-                if (tileBitmap != null) {
-                    canvas.drawBitmap(tileBitmap, tileX, tileY, tileManager.darkTilePaint)
+                val match = tileManager.getTileOrFallback(com.convoy.auto.map.TileManager.TileCoord(tx, ty, zoom))
+                if (match != null) {
+                    if (match.srcRect == null) {
+                        canvas.drawBitmap(match.bitmap, tileX, tileY, tileManager.darkTilePaint)
+                    } else {
+                        canvas.drawBitmap(
+                            match.bitmap,
+                            match.srcRect,
+                            RectF(tileX, tileY, tileX + tileSize, tileY + tileSize),
+                            tileManager.darkTilePaint
+                        )
+                    }
                     tilesDrawn++
                 }
             }
@@ -339,14 +364,47 @@ class CarSurfaceRenderer(
             }
         }
 
-        // 3. Draw Convoy Peers (Friends) using Real Geo Projection
+        // 3. Draw Convoy Peers (on-screen vehicles + outer map-border edge indicators when off-screen)
+        // Map tiles fill the full Surface (0..surfaceWidth x 0..surfaceHeight), so anchor edge bars
+        // to the Surface bounds directly — never visibleArea/stableArea which shift when ActionStrips toggle.
+        val edgeLeft = 4f
+        val edgeTop = 4f
+        val edgeRight = surfaceWidth.toFloat() - 4f
+        val edgeBottom = surfaceHeight.toFloat() - 4f
+
         val peers = hub.getPeers()
         for (peer in peers) {
             val (peerGx, peerGy) = tileManager.latLngToPixel(peer.latitude, peer.longitude, zoom)
             val px = (peerGx - minGx).toFloat()
             val py = (peerGy - minGy).toFloat()
 
-            drawPeerMarker(canvas, peer, px, py, pulsePhase)
+            if (px in edgeLeft..edgeRight && py in edgeTop..edgeBottom) {
+                drawPeerMarker(canvas, peer, px, py, pulsePhase)
+            } else {
+                val placement = ConvoyMapArtwork.computeEdgeIndicator(
+                    px = px,
+                    py = py,
+                    originX = (edgeLeft + edgeRight) / 2f,
+                    originY = (edgeTop + edgeBottom) / 2f,
+                    boundsLeft = edgeLeft,
+                    boundsTop = edgeTop,
+                    boundsRight = edgeRight,
+                    boundsBottom = edgeBottom,
+                    barLength = 54f,
+                    barThickness = 10f
+                )
+                if (placement != null) {
+                    val avatarColor = Color.parseColor(VehicleAvatar.fromId(peer.avatarId).indicatorColorHex)
+                    ConvoyMapArtwork.drawOffscreenPeerEdgeIndicator(
+                        canvas = canvas,
+                        placement = placement,
+                        color = avatarColor,
+                        isTalking = peer.isTalking,
+                        pulsePhase = pulsePhase,
+                        cornerRadius = 5f
+                    )
+                }
+            }
         }
 
         // 5. Draw User's Vehicle at its real projected position

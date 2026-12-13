@@ -284,8 +284,48 @@ class ConvoyApp {
         });
 
         // Map Control Buttons
-        document.getElementById('btn-recenter').addEventListener('click', () => {
-            this.map.setFollowMode(true);
+        const btnRecenter = document.getElementById('btn-recenter');
+        const updateRecenterButtonIcon = (nextPreset) => {
+            if (!btnRecenter || !nextPreset) return;
+            const icons = {
+                local: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <line x1="12" y1="2" x2="12" y2="4"/>
+                    <line x1="12" y1="20" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="4" y2="12"/>
+                    <line x1="20" y1="12" x2="22" y2="12"/>
+                </svg>`,
+                city: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"/>
+                    <path d="M5 21V9h4v12"/>
+                    <path d="M9 21V4l3-2 3 2v17"/>
+                    <path d="M15 21v-8h4v8"/>
+                </svg>`,
+                country: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M3.6 9h16.8"/>
+                    <path d="M3.6 15h16.8"/>
+                    <path d="M12 3a13.5 13.5 0 0 0 0 18"/>
+                    <path d="M12 3a13.5 13.5 0 0 1 0 18"/>
+                </svg>`
+            };
+            btnRecenter.innerHTML = icons[nextPreset.key] || icons.city;
+            const title = nextPreset.actionLabel || nextPreset.label;
+            btnRecenter.title = title;
+            btnRecenter.setAttribute('aria-label', title);
+        };
+
+        updateRecenterButtonIcon(this.map.getNextZoomPreset());
+
+        btnRecenter?.addEventListener('click', () => {
+            const { active, next } = this.map.cycleRecenterOrZoom();
+            updateRecenterButtonIcon(next);
+            this.showToast(active.label);
+        });
+
+        window.addEventListener('follow-mode-changed', () => {
+            updateRecenterButtonIcon(this.map.getNextZoomPreset());
         });
 
         document.getElementById('btn-fit-convoy').addEventListener('click', () => {

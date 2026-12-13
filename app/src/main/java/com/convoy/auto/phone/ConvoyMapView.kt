@@ -15,11 +15,13 @@ import android.view.View
 import com.convoy.auto.ConvoyApp
 import com.convoy.auto.map.ConvoyMapArtwork
 import com.convoy.auto.map.FavoritePlace
+import com.convoy.auto.map.MapZoomLevel
 import com.convoy.auto.map.TileManager
 import com.convoy.auto.map.VehicleAvatar
 import com.convoy.auto.network.ConvoyPeer
 import com.convoy.auto.network.ConvoyRealtimeHub
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -41,14 +43,16 @@ class ConvoyMapView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     companion object {
-        private const val DEFAULT_PHONE_ZOOM = 18
+        private const val MIN_PHONE_ZOOM = 4
+        private const val MAX_PHONE_ZOOM = 19
     }
 
     private var hub: ConvoyRealtimeHub? = null
     private var pulsePhase = 0f
 
     // Map camera state
-    private var currentZoom = DEFAULT_PHONE_ZOOM
+    private var zoomLevel = MapZoomLevel.LOCAL
+    private var currentZoom = zoomLevel.phoneZoom
     private var pinchScale = 1.0f
     private var mapRotationDeg = 0f
     private var lastRotationAngleDeg: Float? = null
@@ -61,8 +65,10 @@ class ConvoyMapView @JvmOverloads constructor(
     var onMapLongPressListener: ((lat: Double, lng: Double) -> Unit)? = null
     var onFavoritePlaceTappedListener: ((place: FavoritePlace) -> Unit)? = null
     var onFollowModeChangedListener: ((following: Boolean) -> Unit)? = null
+    var onEdgePeerTappedListener: ((peer: ConvoyPeer) -> Unit)? = null
 
     private val screenPlaces = mutableListOf<Triple<FavoritePlace, Float, Float>>()
+    private val edgePeers = mutableListOf<Triple<ConvoyPeer, Float, Float>>()
 
     // Paints
     private val bgPaint = Paint().apply { color = Color.parseColor("#1C2B3B") }
@@ -101,10 +107,10 @@ class ConvoyMapView @JvmOverloads constructor(
         object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(detector: ScaleGestureDetector): Boolean {
                 pinchScale *= detector.scaleFactor
-                if (pinchScale >= 1.85f && currentZoom < 19) {
+                if (pinchScale >= 1.85f && currentZoom < MAX_PHONE_ZOOM) {
                     currentZoom++
                     pinchScale /= 2f
-                } else if (pinchScale <= 0.55f && currentZoom > 11) {
+                } else if (pinchScale <= 0.55f && currentZoom > MIN_PHONE_ZOOM) {
                     currentZoom--
                     pinchScale *= 2f
                 }
@@ -144,6 +150,15 @@ class ConvoyMapView @JvmOverloads constructor(
             }
 
             override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                val tappedEdge = edgePeers.lastOrNull { (_, ex, ey) ->
+                    hypot((e.x - ex).toDouble(), (e.y - ey).toDouble()) <= 48.0 * resources.displayMetrics.density
+                }
+                if (tappedEdge != null) {
+                    focusOnPeer(tappedEdge.first)
+                    onEdgePeerTappedListener?.invoke(tappedEdge.first)
+                    return true
+                }
+
                 val tapped = screenPlaces.lastOrNull { (_, px, py) ->
                     hypot((e.x - px).toDouble(), (e.y - (py - 30f)).toDouble()) <= 54.0
                 }
@@ -173,16 +188,38 @@ class ConvoyMapView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun recenterOnUser() {
+    fun getZoomLevel(): MapZoomLevel = zoomLevel
+
+    fun isFollowing(): Boolean = isFollowingUser
+
+    /**
+     * When panned away, returns to LOCAL centered on user.
+     * When already following user, cycles LOCAL -> CITY (20 km) -> COUNTRY -> LOCAL.
+     */
+    fun cycleRecenterOrZoom(): MapZoomLevel {
+        zoomLevel = if (!isFollowingUser) MapZoomLevel.LOCAL else zoomLevel.next()
         isFollowingUser = true
-        pinchScale = 1.0f
+        pinchScale = zoomLevel.defaultPhoneScale
         mapRotationDeg = 0f
-        currentZoom = DEFAULT_PHONE_ZOOM
+        currentZoom = zoomLevel.phoneZoom
         hub?.let {
             cameraLat = it.myLatitude
             cameraLng = it.myLongitude
         }
         onFollowModeChangedListener?.invoke(true)
+        invalidate()
+        return zoomLevel
+    }
+
+    fun focusOnPeer(peer: ConvoyPeer) {
+        isFollowingUser = false
+        pinchScale = 1.0f
+        mapRotationDeg = 0f
+        zoomLevel = MapZoomLevel.LOCAL
+        currentZoom = MapZoomLevel.LOCAL.phoneZoom
+        cameraLat = peer.latitude
+        cameraLng = peer.longitude
+        onFollowModeChangedListener?.invoke(false)
         invalidate()
     }
 
@@ -266,12 +303,16 @@ class ConvoyMapView @JvmOverloads constructor(
         val tileManager = ConvoyApp.instance.tileManager
         val (centerGx, centerGy) = tileManager.latLngToPixel(cameraLat, cameraLng, currentZoom)
 
-        // Cover rotated viewport diagonal so corner tiles never clip out
-        val halfSpan = (hypot(cx.toDouble(), cy.toDouble()) / pinchScale)
-        val minGx = centerGx - halfSpan
-        val minGy = centerGy - halfSpan
-        val maxGx = centerGx + halfSpan
-        val maxGy = centerGy + halfSpan
+        // Exact axis-aligned world bounding box for rotated viewport (avoids fetching oversized square)
+        val rotRadBounds = Math.toRadians(mapRotationDeg.toDouble())
+        val absCos = abs(cos(rotRadBounds))
+        val absSin = abs(sin(rotRadBounds))
+        val halfW = (cx * absCos + cy * absSin) / pinchScale
+        val halfH = (cx * absSin + cy * absCos) / pinchScale
+        val minGx = centerGx - halfW
+        val minGy = centerGy - halfH
+        val maxGx = centerGx + halfW
+        val maxGy = centerGy + halfH
 
         val tileSize = TileManager.TILE_SIZE
         val minTx = floor(minGx / tileSize).toInt()
@@ -295,11 +336,20 @@ class ConvoyMapView @JvmOverloads constructor(
             for (ty in minTy..maxTy) {
                 val tileX = (tx * tileSize - unscaledMinGx).toFloat()
                 val tileY = (ty * tileSize - unscaledMinGy).toFloat()
-                val tileBitmap = tileManager.getTile(TileManager.TileCoord(tx, ty, currentZoom)) {
+                val match = tileManager.getTileOrFallback(TileManager.TileCoord(tx, ty, currentZoom)) {
                     postInvalidate()
                 }
-                if (tileBitmap != null) {
-                    canvas.drawBitmap(tileBitmap, tileX, tileY, tileManager.darkTilePaint)
+                if (match != null) {
+                    if (match.srcRect == null) {
+                        canvas.drawBitmap(match.bitmap, tileX, tileY, tileManager.darkTilePaint)
+                    } else {
+                        canvas.drawBitmap(
+                            match.bitmap,
+                            match.srcRect,
+                            RectF(tileX, tileY, tileX + tileSize, tileY + tileSize),
+                            tileManager.darkTilePaint
+                        )
+                    }
                     tilesDrawn++
                 }
             }
@@ -354,10 +404,47 @@ class ConvoyMapView @JvmOverloads constructor(
             }
         }
 
-        // 4. Convoy Peers (with chosen vehicle avatars)
+        // 4. Convoy Peers (on-screen vehicles + Need-for-Speed edge indicators when off-screen)
+        edgePeers.clear()
+        val density = resources.displayMetrics.density
+        val edgeLeft = 3f * density
+        val edgeTop = 6f * density
+        val edgeRight = width - 3f * density
+        val edgeBottom = height - 86f * density
+        val barLen = 36f * density
+        val barThick = 6.5f * density
+        val cornerR = 3.5f * density
+
         for (peer in h.getPeers()) {
             val (px, py) = geoToScreen(peer.latitude, peer.longitude)
-            drawPeer(canvas, peer, px, py)
+            if (px in 0f..width.toFloat() && py in 0f..edgeBottom) {
+                drawPeer(canvas, peer, px, py)
+            } else {
+                val placement = ConvoyMapArtwork.computeEdgeIndicator(
+                    px = px,
+                    py = py,
+                    originX = cx,
+                    originY = cy,
+                    boundsLeft = edgeLeft,
+                    boundsTop = edgeTop,
+                    boundsRight = edgeRight,
+                    boundsBottom = edgeBottom,
+                    barLength = barLen,
+                    barThickness = barThick
+                )
+                if (placement != null) {
+                    edgePeers.add(Triple(peer, placement.cx, placement.cy))
+                    val avatarColor = Color.parseColor(VehicleAvatar.fromId(peer.avatarId).indicatorColorHex)
+                    ConvoyMapArtwork.drawOffscreenPeerEdgeIndicator(
+                        canvas = canvas,
+                        placement = placement,
+                        color = avatarColor,
+                        isTalking = peer.isTalking,
+                        pulsePhase = pulsePhase,
+                        cornerRadius = cornerR
+                    )
+                }
+            }
         }
 
         // 5. User Vehicle (with chosen avatar)
@@ -373,7 +460,10 @@ class ConvoyMapView @JvmOverloads constructor(
             isSelf = true
         )
 
-        postInvalidateOnAnimation()
+        val hasActiveVoice = h.isMyMicActive || h.getPeers().any { it.isTalking }
+        if (hasActiveVoice) {
+            postInvalidateOnAnimation()
+        }
     }
 
     private fun drawPeer(canvas: Canvas, peer: ConvoyPeer, px: Float, py: Float) {

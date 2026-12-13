@@ -217,7 +217,7 @@ Para la vista cenital del mapa y el selector estilo Waze (*"Icono de vehículo"*
 
 * **Trazo estándar:** `stroke="currentColor"`, `stroke-width="2"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `fill="none"`.
 * **Regla de minimalismo (Icon-Only First):** En barras superiores y controles flotantes sobre el mapa, usar **únicamente íconos sin texto** bajo 3 variantes visuales: **squircle acentuado** (fondo tintado + borde + ícono de color), **squircle neutro oscuro** (`#22262D` / `rgba(255,255,255,0.06)` + borde `#2E3440` + ícono `#FFFFFF`) o **ícono sin marco (*ghost*)** en blanco `#FFFFFF` sin fondo ni borde.
-* **Controles de Mapa:** Menú (`☰`), Audio/Música, Silencio (`🔇`), Centrar ubicación (`⌖`), Contador de sala (`99`), Descargar APK, Cuentas, Ajustes y Micrófono PTT (blanco sólido `#FFFFFF` dentro del botón amplio rojo `#991B1B`/`#FE5F55`).
+* **Controles de Mapa:** Menú (`☰`), Audio/Música, Silencio (`🔇`), Centrar / Zoom 3 niveles (`⌖` Local → Ciudad → País), Indicadores de borde para móviles fuera de rango, Contador de sala (`99`), Descargar APK, Cuentas, Ajustes y Micrófono PTT (blanco sólido `#FFFFFF` dentro del botón amplio rojo `#991B1B`/`#FE5F55`).
 * **Menú Drawer:**
   * `Programar un viaje` (reloj/ruta)
   * `Registrar ingreso` (signo `+` / billete / flecha entrante `#00D664`)

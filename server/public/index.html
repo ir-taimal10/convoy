@@ -21,8 +21,8 @@
 
     <!-- Leaflet Vector Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script type="module" crossorigin src="/assets/index-3pdjbz7Z.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-DOVosyE1.css">
+  <script type="module" crossorigin src="/assets/index-Cqnvud3i.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-Bl9tEF4H.css">
 </head>
 <body>
     <!-- Shared SVG filter matching Android TileManager.kt ColorMatrix for Waze Night OSM tiles -->
@@ -93,10 +93,11 @@
         <!-- MAIN MAP VIEWPORT -->
         <main id="viewport-container">
             <div id="tactical-map"></div>
+            <div id="edge-radar-layer" class="edge-radar-layer" aria-hidden="false"></div>
 
             <!-- FLOATING MAP CONTROLS -->
             <div class="map-controls">
-                <button id="btn-recenter" class="map-btn" title="Centrar en mi ubicación">
+                <button id="btn-recenter" class="map-btn" title="Centrar en zona local" aria-label="Centrar en zona local">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"/>
                         <circle cx="12" cy="12" r="3"/>

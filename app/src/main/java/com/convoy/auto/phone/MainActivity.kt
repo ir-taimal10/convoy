@@ -42,6 +42,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
     private val hub = ConvoyApp.instance.hub
     private val audioManager = ConvoyApp.instance.audioManager
     private val cashSheetsController = CashSheetsController(this, hub) { openSideMenu() }
+    private var zoomToast: Toast? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -70,6 +71,13 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         binding.mapView.onFavoritePlaceTappedListener = { place ->
             showPlaceDetailDialog(place)
         }
+        binding.mapView.onEdgePeerTappedListener = { peer ->
+            val distKm = haversineKm(hub.myLatitude, hub.myLongitude, peer.latitude, peer.longitude)
+            Toast.makeText(this, "${peer.name} • ${String.format("%.1f km", distKm)}", Toast.LENGTH_SHORT).show()
+        }
+        binding.mapView.onFollowModeChangedListener = { following ->
+            updateRecenterButtonIcon(binding.mapView.getZoomLevel(), following)
+        }
         hub.addListener(this)
 
         // 2. Start Background Radio Keep-Alive & GPS Tracking
@@ -93,16 +101,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         refreshStatusPills()
 
         // 5. Listen to incoming PTT voice events
-        audioManager.onPeerVoiceActiveListener = { peerName, isActive ->
-            runOnUiThread {
-                if (isActive) {
-                    binding.tvAudioState.text = "📻 $peerName hablando"
-                    binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.ptt_coral))
-                } else {
-                    refreshStatusPills()
-                }
-            }
-        }
+        audioManager.onPeerVoiceActiveListener = { _, _ -> }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -114,6 +113,21 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
                 }
             }
         })
+    }
+
+    private fun updateRecenterButtonIcon(
+        currentLevel: com.convoy.auto.map.MapZoomLevel,
+        isFollowing: Boolean = true
+    ) {
+        val nextAction = com.convoy.auto.map.MapZoomLevel.nextActionFor(currentLevel, isFollowing)
+        binding.btnRecenter.setImageResource(nextAction.iconRes)
+        binding.btnRecenter.contentDescription = nextAction.actionDescription
+    }
+
+    private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val results = FloatArray(1)
+        android.location.Location.distanceBetween(lat1, lon1, lat2, lon2, results)
+        return results[0] / 1000.0
     }
 
     private fun openSideMenu() {
@@ -145,12 +159,12 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
             showPaginatedParticipantsDialog(page = 1)
         }
         binding.btnRecenter.setOnClickListener {
-            binding.mapView.recenterOnUser()
-            Toast.makeText(this, "Centrado en tu vehículo", Toast.LENGTH_SHORT).show()
+            val level = binding.mapView.cycleRecenterOrZoom()
+            updateRecenterButtonIcon(level, isFollowing = true)
+            zoomToast?.cancel()
+            zoomToast = Toast.makeText(this, level.toastLabel, Toast.LENGTH_SHORT).also { it.show() }
         }
-        binding.tvStreetPill.setOnClickListener {
-            showSettingsDialog(showBack = false, onBack = null)
-        }
+        updateRecenterButtonIcon(binding.mapView.getZoomLevel(), binding.mapView.isFollowing())
         binding.btnPermissions.setOnClickListener {
             requestRequiredPermissions()
         }
@@ -187,17 +201,8 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
     private fun setupCarConnectionObserver() {
         val carConnection = CarConnection(this)
         carConnection.type.observe(this) { connectionType ->
-            runOnUiThread {
-                when (connectionType) {
-                    CarConnection.CONNECTION_TYPE_PROJECTION -> {
-                        binding.tvAudioState.text = "🚗 Android Auto activo • ${hub.wsClient.roomCode}"
-                        com.convoy.auto.service.ConvoyForegroundService.start(this)
-                    }
-                    CarConnection.CONNECTION_TYPE_NATIVE -> {
-                        binding.tvAudioState.text = "🏎️ Consola nativa • ${hub.wsClient.roomCode}"
-                    }
-                    else -> refreshStatusPills()
-                }
+            if (connectionType == CarConnection.CONNECTION_TYPE_PROJECTION) {
+                com.convoy.auto.service.ConvoyForegroundService.start(this)
             }
         }
     }
@@ -211,8 +216,6 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
                         audioManager.startPttTransmission()
                         binding.btnPhonePtt.backgroundTintList =
                             ContextCompat.getColorStateList(this, R.color.ptt_coral)
-                        binding.tvAudioState.text = "🎙️ Transmitiendo a ${hub.wsClient.roomCode}..."
-                        binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.ptt_coral))
                     } else {
                         requestRequiredPermissions()
                     }
@@ -223,7 +226,6 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
                         audioManager.stopPttTransmission()
                         binding.btnPhonePtt.backgroundTintList =
                             ContextCompat.getColorStateList(this, R.color.ptt_crimson)
-                        refreshStatusPills()
                     }
                     true
                 }
@@ -251,9 +253,6 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
     }
 
     private fun refreshStatusPills() {
-        binding.tvAudioState.text = "${hub.wsClient.roomCode} • ${hub.getPeers().size} en ruta"
-        binding.tvAudioState.setTextColor(ContextCompat.getColor(this, R.color.white))
-        binding.tvStreetPill.text = hub.wsClient.roomCode
         binding.tvRoomCountBadge.text = hub.totalRoomParticipants.toString()
     }
 
@@ -718,7 +717,10 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
 
     // Hub Callbacks
     override fun onPeersUpdated(peers: List<ConvoyPeer>) {
-        runOnUiThread { refreshStatusPills() }
+        runOnUiThread {
+            refreshStatusPills()
+            binding.mapView.invalidate()
+        }
     }
 
     override fun onRoomCountUpdated(count: Int) {
@@ -740,13 +742,16 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         }
     }
 
-    override fun onPeerTransmissionStateChanged(peer: ConvoyPeer, isTalking: Boolean) {}
+    override fun onPeerTransmissionStateChanged(peer: ConvoyPeer, isTalking: Boolean) {
+        runOnUiThread { binding.mapView.invalidate() }
+    }
 
     override fun onIncomingAudioPacket(packet: PttAudioPacket) {}
 
     override fun onMyLocationUpdated(lat: Double, lng: Double, bearing: Float) {
         runOnUiThread {
             binding.tvSpeed.text = "${hub.mySpeedKmH}"
+            binding.mapView.invalidate()
         }
     }
 
