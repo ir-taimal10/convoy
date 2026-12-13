@@ -88,31 +88,38 @@ android-auto/
 
 Google ofrece el **Desktop Head Unit (DHU)**, un simulador oficial que emula la pantalla táctil del vehículo en tu computadora Mac o Windows:
 
-### 1. Instalar el DHU en Android Studio
-- Abre Android Studio > **Tools > SDK Manager**.
-- Ve a la pestaña **SDK Tools**.
-- Marca la casilla **Android Auto Desktop Head Unit Emulator** y haz clic en **Apply**.
+### 1. Instalar el DHU en Android Studio o Homebrew
+- En Android Studio: **Tools > SDK Manager > SDK Tools** y marca **Android Auto Desktop Head Unit Emulator** (o con Homebrew `android-commandlinetools`, donde queda en `/opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit`).
 
-### 2. Habilitar el Modo Desarrollador de Android Auto en el teléfono
-- En tu teléfono Android, ve a **Ajustes > Apps > Android Auto** (o abre los ajustes de Android Auto desde la barra de búsqueda).
-- Baja hasta el final donde dice **Versión**.
-- Toca el texto de la versión **10 veces seguidas** hasta que aparezca el mensaje de confirmación de Modo Desarrollador.
-- Toca los tres puntos en la esquina superior derecha (`⋮`) y selecciona **Iniciar servidor de unidad principal** (*Start head unit server*).
+### 2. Conectar por USB directo (`-u`, recomendado) o por ADB (`tcp:5277`)
 
-### 3. Redireccionar el puerto mediante ADB
-Abre una terminal en tu computadora y ejecuta:
+#### Opción A: Script automático en macOS (`./run-dhu.sh`)
+Conecta tu teléfono por USB (pantalla desbloqueada) y ejecuta:
 ```bash
-adb forward tcp:5277 tcp:5277
+./run-dhu.sh
 ```
+- Si detecta tu teléfono en `adb devices`, usa modo **ADB (`tcp:5277`)**.
+- Si no hay teléfono en ADB, usa modo **USB directo (`-u` / AOAPv2)** sin requerir depuración USB ni iniciar manualmente el servidor en el teléfono.
+- Puedes forzar cualquiera de los dos con `./run-dhu.sh --usb` o `./run-dhu.sh --adb [serial]`.
 
-### 4. Iniciar el simulador de pantalla del auto
-En macOS, ejecuta el binario del DHU (ubicado en tu Android SDK):
-```bash
-~/Library/Android/sdk/extras/google/auto/desktop-head-unit
-```
+#### Opción B: Comandos manuales en macOS
+- **USB directo (`-u`, sin ADB):**
+  ```bash
+  /opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit \
+    -u \
+    -c /opt/homebrew/share/android-commandlinetools/extras/google/auto/config/default.ini
+  ```
+- **Por ADB (`tcp:5277`):**
+  1. En tu teléfono Android, ve a **Ajustes > Android Auto**, toca **Versión** **10 veces seguidas** para activar el Modo Desarrollador, abre `⋮` y pulsa **Iniciar servidor de la unidad principal**.
+  2. Redirige el puerto y abre el DHU (con `-s <serial>` si también hay un emulador abierto):
+     ```bash
+     adb forward tcp:5277 tcp:5277
+     /opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit \
+       -c /opt/homebrew/share/android-commandlinetools/extras/google/auto/config/default.ini
+     ```
 
-### 5. ¡Listo!
-Verás aparecer la consola del automóvil de Android Auto en tu pantalla. En el lanzador de apps encontrarás el ícono de **Convoy Auto**.
+### 3. ¡Listo!
+Verás aparecer la consola del automóvil de Android Auto en tu pantalla. En el lanzador de apps encontrarás el ícono de **Convoy**.
 Al abrirla:
 - Verás el mapa estilo nocturno con tu vehículo en el centro.
 - Verás a tus compañeros en ruta con sus nombres, velocidades y distancias.

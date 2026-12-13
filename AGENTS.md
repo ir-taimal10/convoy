@@ -26,7 +26,7 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`specs/READM
 | `central-web/` | **Fuente real** de Central Web (Vite 6 + D3 v7) | Compila hacia `server/public/` con `emptyOutDir: true`. |
 | `server/public/` | **Artefacto compilado** servido por Express/Node | **PROHIBIDO editar directamente**; cualquier cambio se sobrescribe en el build. |
 | `specs/` | Especificaciones vigentes + archivos históricos | Usar `README.md`, `PRODUCT_SPECIFICATION.md`, `UI_CONVENTIONS.md`, `WAZE_VISUAL_IDENTITY.md`, `TESTING_AND_OPERATIONS.md`. |
-| `run-dhu.sh` | Lanzador de Desktop Head Unit (DHU) en macOS | Reenvía `adb forward tcp:5277 tcp:5277`. |
+| `run-dhu.sh` | Lanzador de Desktop Head Unit (DHU) en macOS | Soporta USB directo (`-u` / AOAPv2, sin ADB) y ADB (`--adb [serial]`, puerto `5277`). |
 
 > **Docs históricos (solo referencia v0, NO seguir):** `specs/DESIGN_SPECS.md`, `specs/MOCKUPS_GALLERY.md`, `specs/mockup_interactive.html`.
 
@@ -84,7 +84,7 @@ curl -s http://localhost:8090/ | grep -o 'accounts-back\|btn-audio-toggle\|/asse
   - En Samsung, desactivar *Auto Blocker* si bloquea ADB por USB.
   - Android 16+ / Android Auto 18+ (`com.google.android.verifier`) puede ocultar APKs de desarrollo no firmados tras una espera de 24 h / reinicio.
   - `convoy_pixel_api34` trae `gearhead` stub (`1.2.531830-stub`), no sirve como proyección AA completa.
-  - Para DHU por USB: `./run-dhu.sh` (o `./run-dhu.sh <serial>`; omite automáticamente `emulator_car` y reenvía `tcp:5277`).
+  - Para DHU en Mac: `./run-dhu.sh` (usa ADB `tcp:5277` si hay teléfono en `adb devices`, o modo USB directo `-u` / AOAPv2 si no hay ADB; usa `./run-dhu.sh --usb` o `./run-dhu.sh --adb [serial]` para forzar uno).
 
 ---
 
