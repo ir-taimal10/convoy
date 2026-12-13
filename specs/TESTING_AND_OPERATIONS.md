@@ -70,8 +70,30 @@ Si `ioreg -p IOUSB` muestra `SAMSUNG_Android` pero `adb devices` aparece vacío 
 2. En **Android 16/17 / Android Auto 18+ (`com.google.android.verifier`)**, Google reemplazó *"Orígenes desconocidos"* por **Apps de desarrolladores no verificados**:
    * Para que una APK de debug (sin firma de Google Play) aparezca en la unidad del carro, el usuario debe entrar en **Ajustes de Android Auto → Versión (tocar 10 veces) → Ajustes de desarrollador**, habilitar **Apps de desarrolladores no verificados**, **reiniciar el celular** y esperar la **demora obligatoria de 24 horas** que exige Android antes de permitir activar el switch.
 3. **Probar con Desktop Head Unit (DHU) del Mac:**
-   * Binario nativo arm64: `/opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit` (o usar `./run-dhu.sh [serial]`, que omite `emulator_car` y pasa `-s <serial>` al usar múltiples dispositivos).
-   * En el celular, dentro de **Ajustes de desarrollador de Android Auto**, pulsar **"Iniciar servidor de unidad principal"** (debe quedar escuchando el puerto `5277`) y luego ejecutar `adb forward tcp:5277 tcp:5277` + `desktop-head-unit`.
+   * Binario nativo arm64: `/opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit` (configuración por defecto en `/opt/homebrew/share/android-commandlinetools/extras/google/auto/config/default.ini`).
+   * **Importante sobre `desktop-head-unit` sin flags:** si se ejecuta sin `-u` y sin un túnel `adb forward tcp:5277 tcp:5277` previo, intenta una sola conexión TCP a `localhost:5277` y sale de inmediato con `Connecting over ADB to localhost:5277... failed.` Si no existe `~/.android/headunit.ini`, pasa `-c .../config/default.ini` para evitar el error de carga de configuración.
+   * **Opción 1 — Modo USB directo (`-u` / AOAPv2, recomendado para prueba rápida):**
+     * No requiere ADB ni activar *"Iniciar servidor de unidad principal"* en el teléfono; funciona directamente sobre el protocolo accesorio USB del carro.
+     * Ejecutar `./run-dhu.sh` (si no detecta teléfono en ADB usa `-u` automáticamente) o `./run-dhu.sh --usb`, o directo:
+       ```bash
+       /opt/homebrew/share/android-commandlinetools/extras/google/auto/desktop-head-unit \
+         -u \
+         -c /opt/homebrew/share/android-commandlinetools/extras/google/auto/config/default.ini
+       ```
+     * Comportamiento comprobado en `SAMSUNG_Android` (`R5CWA02K2HY`): pasa de `vid=04e8, pid=6860` a modo accesorio (`vid=18d1, pid=2d00`), negocia protocolo `1.7` / TLS 1.2 (`Verify returned: ok`) y abre la proyección en pantalla.
+   * **Opción 2 — Modo ADB (`tcp:5277`, cable o Wi-Fi):**
+     * Útil si también necesitas `adb logcat` o instalar APKs al mismo tiempo.
+     * En el celular, dentro de **Ajustes de desarrollador de Android Auto**, pulsar **"Iniciar servidor de unidad principal"** (puerto `5277` / `0x149D`), ejecutar `adb -s <serial> forward tcp:5277 tcp:5277` y luego `desktop-head-unit -c .../config/default.ini` (o usar `./run-dhu.sh --adb [serial]`).
+
+### B.1 Prueba básica de verificación DHU (smoke test)
+1. **Prerrequisito en el teléfono:** pantalla desbloqueada y cable USB conectado al Mac (en Samsung, modo USB en **Transferencia de archivos / Android Auto**).
+2. **Ejecución en el Mac:** correr `./run-dhu.sh` (o el comando directo con `-u -c .../config/default.ini`).
+3. **Salida esperada en terminal:**
+   - `Loaded configuration from '.../config/default.ini'`
+   - `Supports AOAPv2, starting accessory mode...`
+   - `Found device ... in accessory mode (vid=18d1, pid=2d00)`
+   - `Phone reported protocol version 1.7` y `Verify returned: ok`
+4. **Resultado esperado en pantalla:** se abre la ventana de **Desktop Head Unit** en el Mac mostrando la interfaz de Android Auto del teléfono (aceptar en el móvil cualquier diálogo inicial de Android Auto si es la primera conexión). Cerrar la ventana o pulsar `Ctrl+C` finaliza la proyección.
 
 ### C. PTT en segundo plano y con pantalla bloqueada
 Para que los mensajes PTT sigan llegando y sonando al cambiar de app o bloquear pantalla:
