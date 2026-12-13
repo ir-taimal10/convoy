@@ -118,19 +118,15 @@ export class ConvoyMapEngine {
             const icon = L.divIcon({
                 className: 'custom-vehicle-marker my-vehicle',
                 html: `
-                    <div class="vehicle-wrap" style="transform: rotate(${bearing}deg)">
+                    <div class="vehicle-wrap" title="${name}" style="transform: rotate(${bearing}deg)">
                         <div class="heading-cone"></div>
-                        <div class="vehicle-arrow my-arrow"></div>
-                    </div>
-                    <div class="vehicle-badge my-badge">
-                        <span class="badge-dot"></span>
-                        <span class="badge-name">${name} (Tú)</span>
+                        ${renderVehicleAvatarSvg('triangle', 44, true)}
                     </div>
                 `,
                 iconSize: [48, 48],
                 iconAnchor: [24, 24]
             });
-            this.myMarker = L.marker([lat, lng], { icon }).addTo(this.map);
+            this.myMarker = L.marker([lat, lng], { icon, zIndexOffset: 400 }).addTo(this.map);
         } else {
             this.myMarker.setLatLng([lat, lng]);
             const wrap = this.myMarker.getElement()?.querySelector('.vehicle-wrap');
@@ -156,23 +152,24 @@ export class ConvoyMapEngine {
         if (!entry) {
             const icon = L.divIcon({
                 className: `custom-vehicle-marker peer-vehicle peer-${userId}`,
-                html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId),
+                html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId, peer.plate),
                 iconSize: [48, 48],
                 iconAnchor: [24, 24]
             });
-            const marker = L.marker([lat, lng], { icon }).addTo(this.map);
+            const marker = L.marker([lat, lng], { icon, zIndexOffset: isTalking ? 900 : 600 }).addTo(this.map);
             entry = { marker, peerData: { ...peer } };
             this.peerMarkers.set(userId, entry);
         } else {
             const avatarChanged = peer.avatarId && peer.avatarId !== entry.peerData?.avatarId;
             entry.marker.setLatLng([lat, lng]);
+            entry.marker.setZIndexOffset(isTalking ? 900 : 600);
             entry.peerData = { ...peer };
 
             const el = entry.marker.getElement();
             if (avatarChanged) {
                 entry.marker.setIcon(L.divIcon({
                     className: `custom-vehicle-marker peer-vehicle peer-${userId}`,
-                    html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId),
+                    html: this.createPeerIconHtml(name, bearing, speed, color, isTalking, peer.avatarId, peer.plate),
                     iconSize: [48, 48],
                     iconAnchor: [24, 24]
                 }));
@@ -181,7 +178,9 @@ export class ConvoyMapEngine {
                 if (wrap) wrap.style.transform = `rotate(${bearing}deg)`;
 
                 const speedEl = el.querySelector('.badge-speed');
-                if (speedEl) speedEl.textContent = `${speed} km/h`;
+                if (speedEl) {
+                    speedEl.textContent = this.formatPeerSubtext(speed, peer.plate, isTalking);
+                }
 
                 if (isTalking) {
                     el.classList.add('is-talking');
@@ -195,12 +194,18 @@ export class ConvoyMapEngine {
     setPeerTalking(userId, isTalking) {
         const entry = this.peerMarkers.get(userId);
         if (entry) {
+            entry.peerData.isTalking = isTalking;
+            entry.marker.setZIndexOffset(isTalking ? 900 : 600);
             const el = entry.marker.getElement();
             if (el) {
                 if (isTalking) {
                     el.classList.add('is-talking');
                 } else {
                     el.classList.remove('is-talking');
+                }
+                const speedEl = el.querySelector('.badge-speed');
+                if (speedEl) {
+                    speedEl.textContent = this.formatPeerSubtext(entry.peerData.speed || 0, entry.peerData.plate, isTalking);
                 }
             }
         }
@@ -239,16 +244,15 @@ export class ConvoyMapEngine {
 
         const ring500 = L.circle([lat, lng], {
             radius: 500,
-            color: '#00E5FF',
-            opacity: 0.15,
+            color: '#33CCFF',
+            opacity: 0.14,
             weight: 1.5,
-            fill: false,
-            dashArray: '6, 6'
+            fill: false
         }).addTo(this.map);
 
         const ring1000 = L.circle([lat, lng], {
             radius: 1000,
-            color: '#00E5FF',
+            color: '#33CCFF',
             opacity: 0.08,
             weight: 1.5,
             fill: false
@@ -257,17 +261,25 @@ export class ConvoyMapEngine {
         this.rangeRings.push(ring500, ring1000);
     }
 
-    createPeerIconHtml(name, bearing, speed, color, isTalking, avatarId = 'triangle') {
+    formatPeerSubtext(speed = 0, plate = '', isTalking = false) {
+        if (isTalking) return 'HABLANDO (PTT)';
+        return plate ? `${plate} • ${speed} km/h` : `${speed} km/h`;
+    }
+
+    createPeerIconHtml(name, bearing, speed, color, isTalking, avatarId = 'triangle', plate = '') {
+        const subtext = this.formatPeerSubtext(speed, plate, isTalking);
         return `
             <div class="talk-wave-ring wave-1"></div>
             <div class="talk-wave-ring wave-2"></div>
             <div class="vehicle-wrap" style="transform: rotate(${bearing}deg); display:flex; align-items:center; justify-content:center;">
-                ${renderVehicleAvatarSvg(avatarId, 38)}
+                ${renderVehicleAvatarSvg(avatarId, 40)}
             </div>
-            <div class="vehicle-badge" style="border-left-color: ${color}">
-                <span class="badge-dot" style="background: ${color}"></span>
-                <span class="badge-name">${name}</span>
-                <span class="badge-speed">${speed} km/h</span>
+            <div class="vehicle-badge">
+                <span class="badge-dot" style="background: ${isTalking ? '#FE5F55' : color}"></span>
+                <div class="badge-text-stack">
+                    <span class="badge-name">${name}</span>
+                    <span class="badge-speed">${subtext}</span>
+                </div>
             </div>
         `;
     }

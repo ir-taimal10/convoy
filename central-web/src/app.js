@@ -48,9 +48,10 @@ class ConvoyApp {
             this.myCoords = loc;
             this.map.updateMyLocation(loc.lat, loc.lng, loc.bearing, this.userName);
 
-            // Update HUD
-            document.getElementById('hud-speed').textContent = `${loc.speed} km/h`;
-            document.getElementById('hud-coords').textContent = `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`;
+            const hudSpeed = document.getElementById('hud-speed');
+            const hudCoords = document.getElementById('hud-coords');
+            if (hudSpeed) hudSpeed.textContent = `${loc.speed} km/h`;
+            if (hudCoords) hudCoords.textContent = `${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`;
 
             // Broadcast if enabled and connected
             if (this.broadcastGps && this.network.isConnected) {
@@ -88,10 +89,13 @@ class ConvoyApp {
         // Connected
         this.network.on('open', ({ room, name }) => {
             const statusEl = document.getElementById('conn-status');
-            statusEl.className = 'status-pill online';
-            statusEl.innerHTML = '<span class="status-dot"></span> EN LÍNEA';
+            if (statusEl) {
+                statusEl.className = 'status-dot-badge online';
+                statusEl.title = `En línea • Sala ${room}`;
+            }
 
-            document.getElementById('room-badge').textContent = room;
+            const roomBadge = document.getElementById('room-badge');
+            if (roomBadge) roomBadge.textContent = room;
             this.updateAudioState(false, 'Canal listo • Sala ' + room);
             console.log(`[App] Connected to Convoy Room [${room}] as ${name}`);
         });
@@ -99,8 +103,10 @@ class ConvoyApp {
         // Disconnected
         this.network.on('close', () => {
             const statusEl = document.getElementById('conn-status');
-            statusEl.className = 'status-pill offline';
-            statusEl.innerHTML = '<span class="status-dot"></span> RECONECTANDO...';
+            if (statusEl) {
+                statusEl.className = 'status-dot-badge offline';
+                statusEl.title = 'Reconectando...';
+            }
             this.updateAudioState(false, 'Desconectado del servidor');
         });
 
@@ -387,6 +393,7 @@ class ConvoyApp {
             for (const link of links) {
                 link.setAttribute('href', downloadUrl);
                 link.setAttribute('title', titleText);
+                link.setAttribute('aria-label', titleText);
                 link.classList.toggle('unavailable', !info.available);
             }
             return info;
@@ -502,6 +509,7 @@ class ConvoyApp {
     updateAudioState(isActive, message) {
         const audioBadge = document.getElementById('audio-state-badge');
         const audioMsg = document.getElementById('audio-state-text');
+        if (!audioBadge || !audioMsg) return;
 
         if (isActive) {
             audioBadge.classList.add('active');
@@ -516,14 +524,13 @@ class ConvoyApp {
         const countBadge = document.getElementById('convoy-count');
         const total = this.peers.size;
 
-        countBadge.textContent = `${total} ${total === 1 ? 'vehículo' : 'vehículos'}`;
+        countBadge.textContent = String(total);
 
         if (total === 0) {
             container.innerHTML = `
                 <div class="empty-peers">
                     <div class="radar-scan-icon"></div>
-                    <p>Esperando vehículos en sala [${this.room}]</p>
-                    <span class="subtext">Abre Convoy en Android Auto o celular</span>
+                    <p>Sin vehículos en ruta</p>
                 </div>
             `;
             return;

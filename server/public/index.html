@@ -21,10 +21,18 @@
 
     <!-- Leaflet Vector Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script type="module" crossorigin src="/assets/index-D-9e_9ue.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-DavxlWH-.css">
+  <script type="module" crossorigin src="/assets/index-3pdjbz7Z.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DOVosyE1.css">
 </head>
 <body>
+    <!-- Shared SVG filter matching Android TileManager.kt ColorMatrix for Waze Night OSM tiles -->
+    <svg style="position:absolute;width:0;height:0;pointer-events:none;overflow:hidden" aria-hidden="true">
+        <defs>
+            <filter id="convoy-waze-night-tiles" color-interpolation-filters="sRGB">
+                <feColorMatrix type="matrix" values="-0.75 0 0 0 0.82353  0 -0.75 0 0 0.82353  0 0 -0.75 0 0.88235  0 0 0 1 0"/>
+            </filter>
+        </defs>
+    </svg>
     <div id="app-container">
         <!-- TOP COMMAND BAR -->
         <header id="top-bar">
@@ -34,49 +42,38 @@
                     <span class="title">Convoy</span>
                     <span class="subtitle">Central</span>
                 </div>
-            </div>
-
-            <div class="top-indicators">
-                <div id="conn-status" class="status-pill offline">
-                    <span class="status-dot"></span>
-                    <span>CONECTANDO</span>
-                </div>
-                <div class="room-pill">
-                    <span class="room-label">SALA</span>
-                    <span id="room-badge">GENERAL</span>
-                </div>
+                <span id="conn-status" class="status-dot-badge offline" title="Conectando..." aria-label="Estado de conexión"></span>
             </div>
 
             <div class="top-actions">
-                <a id="btn-download-apk" class="icon-btn apk-download-btn" data-apk-download href="/api/app/convoy.apk" download="Convoy.apk" title="Descargar la app Convoy">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <a id="btn-download-apk" class="icon-btn apk-download-btn" data-apk-download href="/api/app/convoy.apk" download="Convoy.apk" title="Descargar la app Convoy" aria-label="Descargar la app Convoy">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <polyline points="7 10 12 15 17 10"/>
                         <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
-                    <span>Descargar la app Convoy</span>
                 </a>
-                <button id="btn-audio-toggle" class="icon-btn" title="Activar / Silenciar radio">
+                <button id="btn-audio-toggle" class="icon-btn" title="Activar / Silenciar radio" aria-label="Activar o silenciar radio">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
                     </svg>
                 </button>
-                <button id="btn-accounts" class="icon-btn accounts-btn" title="Cuentas, Facturas y Reportes">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <button id="btn-accounts" class="icon-btn accounts-btn" title="Cuentas, Facturas y Reportes" aria-label="Cuentas, Facturas y Reportes">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <rect x="2" y="5" width="20" height="14" rx="2"/>
                         <line x1="2" y1="10" x2="22" y2="10"/>
                     </svg>
-                    <span>Cuentas</span>
                 </button>
-                <button id="btn-pwa-install" class="icon-btn install-btn" style="display:none;" title="Instalar App en el Celular">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+                <button id="btn-pwa-install" class="icon-btn install-btn" style="display:none;" title="Instalar App en el Celular" aria-label="Instalar App en el Celular">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="2" width="12" height="20" rx="2"/>
+                        <line x1="12" y1="7" x2="12" y2="15"/>
+                        <polyline points="9 12 12 15 15 12"/>
                     </svg>
-                    <span>Instalar</span>
                 </button>
-                <button id="drawer-toggle" class="icon-btn" title="Lista de Vehículos">
+                <button id="drawer-toggle" class="icon-btn" title="Lista de Vehículos" aria-label="Lista de Vehículos">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
@@ -84,7 +81,7 @@
                     </svg>
                     <span id="convoy-count" class="count-badge">0</span>
                 </button>
-                <button id="btn-settings" class="icon-btn" title="Configurar Sala">
+                <button id="btn-settings" class="icon-btn" title="Configurar Sala" aria-label="Configurar Sala">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="3"/>
                         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -96,18 +93,6 @@
         <!-- MAIN MAP VIEWPORT -->
         <main id="viewport-container">
             <div id="tactical-map"></div>
-
-            <!-- TACTICAL HUD OVERLAY -->
-            <div id="tactical-hud">
-                <div class="hud-box">
-                    <span class="hud-label">VELOCIDAD</span>
-                    <span id="hud-speed" class="hud-val">0 km/h</span>
-                </div>
-                <div class="hud-box">
-                    <span class="hud-label">COORDENADAS</span>
-                    <span id="hud-coords" class="hud-val">Buscando GPS...</span>
-                </div>
-            </div>
 
             <!-- FLOATING MAP CONTROLS -->
             <div class="map-controls">
@@ -140,37 +125,23 @@
 
             <!-- CONVOY DRIVERS DRAWER -->
             <aside id="convoy-drawer">
-                <div class="drawer-header">
-                    <h3>Vehículos en Convoy</h3>
-                </div>
                 <div id="peers-list-content">
                     <!-- Populated dynamically by JS -->
                 </div>
                 <div class="drawer-footer">
-                    <a id="drawer-download-apk" class="apk-download-card" data-apk-download href="/api/app/convoy.apk" download="Convoy.apk" title="Descargar la app Convoy">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <a id="drawer-download-apk" class="icon-btn apk-download-btn" data-apk-download href="/api/app/convoy.apk" download="Convoy.apk" title="Descargar la app Convoy" aria-label="Descargar la app Convoy">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                             <polyline points="7 10 12 15 17 10"/>
                             <line x1="12" y1="15" x2="12" y2="3"/>
                         </svg>
-                        <span>Descargar la app Convoy</span>
                     </a>
                 </div>
             </aside>
         </main>
 
-        <!-- BOTTOM AUDIO & PTT CONTROLLER -->
+        <!-- BOTTOM PTT CONTROLLER -->
         <footer id="bottom-controller">
-            <!-- Audio Channel State Banner -->
-            <div id="audio-state-badge" class="audio-state">
-                <div class="audio-state-indicator">
-                    <span class="wave-bar bar-1"></span>
-                    <span class="wave-bar bar-2"></span>
-                    <span class="wave-bar bar-3"></span>
-                </div>
-                <span id="audio-state-text">Canal listo • Esperando radio</span>
-            </div>
-
             <!-- Push-to-Talk Bar (Matches Android Convoy App) -->
             <div class="ptt-container">
                 <button id="ptt-button" class="ptt-trigger" type="button" title="Mantén presionado para hablar">
