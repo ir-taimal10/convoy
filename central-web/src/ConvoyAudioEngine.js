@@ -23,6 +23,12 @@ export class ConvoyAudioEngine {
         // Playback queue for jitter-free ephemeral audio streaming
         this.nextPlaybackTime = 0;
         this.activeSources = new Set();
+        this.isMuted = false;
+        this.isReceivingBurst = false;
+        this.burstTimeout = null;
+        this.outputGain = null;
+        this.onAudioBlockedCallback = null;
+        this.onAudioUnlockedCallback = null;
 
         // Audio Analyser for VU Meter
         this.analyser = null;
@@ -36,15 +42,53 @@ export class ConvoyAudioEngine {
     initContext() {
         if (!this.ctx) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            this.ctx = new AudioCtx({ sampleRate: this.sampleRate });
+            try {
+                this.ctx = new AudioCtx({ sampleRate: this.sampleRate });
+            } catch (_) {
+                this.ctx = new AudioCtx();
+            }
+
+            this.outputGain = this.ctx.createGain();
+            this.outputGain.gain.value = this.isMuted ? 0 : 1.35;
 
             this.analyser = this.ctx.createAnalyser();
             this.analyser.fftSize = 64;
             this.analyserData = new Uint8Array(this.analyser.frequencyBinCount);
-            this.analyser.connect(this.ctx.destination);
+            this.analyser.connect(this.outputGain);
+            this.outputGain.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume().then(() => {
+                if (this.ctx?.state === 'running' && this.onAudioUnlockedCallback) {
+                    this.onAudioUnlockedCallback();
+                }
+            }).catch(() => {});
+        }
+        return this.ctx;
+    }
+
+    async unlock() {
+        const ctx = this.initContext();
+        if (ctx.state === 'suspended') {
+            try {
+                await ctx.resume();
+            } catch (_) {}
+        }
+        if (ctx.state === 'running') {
+            if (this.onAudioUnlockedCallback) this.onAudioUnlockedCallback();
+            return true;
+        }
+        return false;
+    }
+
+    isSuspended() {
+        return !this.ctx || this.ctx.state !== 'running';
+    }
+
+    setMuted(muted) {
+        this.isMuted = Boolean(muted);
+        if (this.outputGain) {
+            this.outputGain.gain.value = this.isMuted ? 0 : 1.35;
         }
     }
 
@@ -163,8 +207,31 @@ export class ConvoyAudioEngine {
     /**
      * Ephemerally play incoming raw PCM 16-bit Base64 audio chunk from peer.
      */
-    playIncomingAudio(base64Audio, isEnd = false) {
+    playIncomingAudio(base64Audio, isEnd = false, packetSampleRate = 16000) {
         this.initContext();
+
+        if (this.ctx.state === 'suspended') {
+            this.nextPlaybackTime = 0;
+            if (this.onAudioBlockedCallback) {
+                this.onAudioBlockedCallback();
+            }
+            return;
+        }
+
+        if (this.isMuted) {
+            return;
+        }
+
+        if (!isEnd && !this.isReceivingBurst) {
+            this.isReceivingBurst = true;
+            this.playStartChirp();
+        }
+
+        if (this.burstTimeout) clearTimeout(this.burstTimeout);
+        this.burstTimeout = setTimeout(() => {
+            this.isReceivingBurst = false;
+            this.nextPlaybackTime = 0;
+        }, 1400);
 
         if (base64Audio && base64Audio.length > 0) {
             try {
@@ -179,12 +246,11 @@ export class ConvoyAudioEngine {
 
                 const int16Samples = new Int16Array(bytes.buffer);
                 const sampleCount = int16Samples.length;
+                const sr = Number(packetSampleRate) > 0 ? Number(packetSampleRate) : this.sampleRate;
 
-                // Create AudioBuffer at 16,000 Hz
-                const audioBuffer = this.ctx.createBuffer(1, sampleCount, this.sampleRate);
+                const audioBuffer = this.ctx.createBuffer(1, sampleCount, sr);
                 const channelData = audioBuffer.getChannelData(0);
 
-                // Convert Int16 to Float32 [-1.0, 1.0]
                 for (let i = 0; i < sampleCount; i++) {
                     channelData[i] = int16Samples[i] / 32768.0;
                 }
@@ -217,7 +283,11 @@ export class ConvoyAudioEngine {
         }
 
         if (isEnd) {
-            // Peer finished talking -> play Roger Beep and reset jitter clock
+            this.isReceivingBurst = false;
+            if (this.burstTimeout) {
+                clearTimeout(this.burstTimeout);
+                this.burstTimeout = null;
+            }
             const delayMs = Math.max(0, (this.nextPlaybackTime - this.ctx.currentTime) * 1000);
             this.nextPlaybackTime = 0;
             setTimeout(() => {

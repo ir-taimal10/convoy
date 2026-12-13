@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
             Toast.makeText(this, "Permisos de micrófono y ubicación listos", Toast.LENGTH_SHORT).show()
             ConvoyApp.instance.locationTracker.startTracking()
         }
+        com.convoy.auto.service.ConvoyForegroundService.start(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +72,8 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
         }
         hub.addListener(this)
 
-        // 2. Start GPS Tracking if granted or request
+        // 2. Start Background Radio Keep-Alive & GPS Tracking
+        com.convoy.auto.service.ConvoyForegroundService.start(this)
         if (hasPermissions()) {
             ConvoyApp.instance.locationTracker.startTracking()
         } else {
@@ -266,13 +268,15 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
     }
 
     private fun requestRequiredPermissions() {
-        permissionLauncher.launch(
-            arrayOf(
-                Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
+        val perms = mutableListOf(
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
         )
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissionLauncher.launch(perms.toTypedArray())
     }
 
     private fun showQuickActionsDialog() {
@@ -660,6 +664,29 @@ class MainActivity : AppCompatActivity(), ConvoyRealtimeHub.HubListener {
                     if (advancedContainer.visibility == View.GONE) View.VISIBLE else View.GONE
             })
             body.addView(advancedContainer)
+
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            val isIgnoringBattery = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M ||
+                (powerManager?.isIgnoringBatteryOptimizations(packageName) == true)
+            if (!isIgnoringBattery) {
+                body.addView(WazeSheetHelper.pillButton(
+                    this,
+                    "Permitir radio en segundo plano",
+                    R.color.waze_slate,
+                    R.color.waze_yellow
+                ) {
+                    try {
+                        val intent = android.content.Intent(
+                            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:$packageName")
+                        )
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        val fallback = android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        startActivity(fallback)
+                    }
+                })
+            }
 
             body.addView(WazeSheetHelper.pillButton(this, "Guardar", R.color.waze_cyan, R.color.waze_elevated) {
                 val name = etName.text.toString().trim().ifEmpty { "Piloto" }
