@@ -20,17 +20,22 @@ const MIME_TYPES = {
     '.svg': 'image/svg+xml',
     '.ico': 'image/x-icon',
     '.webmanifest': 'application/manifest+json',
-    '.wasm': 'application/wasm'
+    '.wasm': 'application/wasm',
+    '.apk': 'application/vnd.android.package-archive'
 };
+
+const SAFE_ASSET_NAME_RE = /^[a-zA-Z0-9._-]+$/;
 
 class WebService {
     /**
      * @param {string} publicDir - Absolute path to public web directory
-     * @param {Object} apiDelegate - Delegate containing getStats()
+     * @param {Object} apiDelegate - Delegate containing API handlers
+     * @param {Object} [options] - Extra options such as assetsDir
      */
-    constructor(publicDir, apiDelegate = null) {
+    constructor(publicDir, apiDelegate = null, options = {}) {
         this.publicDir = publicDir;
         this.apiDelegate = apiDelegate;
+        this.assetsDir = options.assetsDir || path.join(path.dirname(publicDir), 'assets');
     }
 
     /**
@@ -39,7 +44,7 @@ class WebService {
     handleRequest(req, res) {
         // CORS Headers
         res.setHeader('Access-Control-Allow-Origin', '*');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
         if (req.method === 'OPTIONS') {
@@ -200,6 +205,49 @@ class WebService {
             return;
         }
 
+        // 1e. Android APK distribution endpoints (from server/assets/)
+        if (pathname === '/api/app/info' && req.method === 'GET') {
+            const apk = this.resolveApkAsset();
+            if (!apk) {
+                return this.sendJson(res, 200, {
+                    available: false,
+                    downloadUrl: '/api/app/convoy.apk'
+                });
+            }
+            return this.sendJson(res, 200, {
+                available: true,
+                filename: apk.filename,
+                downloadName: 'Convoy.apk',
+                size: apk.size,
+                updatedAt: apk.updatedAt,
+                downloadUrl: '/api/app/convoy.apk'
+            });
+        }
+
+        if ((pathname === '/api/app/convoy.apk' || pathname === '/api/app/download') && (req.method === 'GET' || req.method === 'HEAD')) {
+            const apk = this.resolveApkAsset();
+            if (!apk) {
+                return this.sendJson(res, 404, {
+                    error: 'APK no disponible en server/assets/. Compila con ./gradlew assembleMobileDebug'
+                });
+            }
+            return this.serveApkDownload(apk, req, res);
+        }
+
+        const assetMatch = pathname.match(/^\/assets\/([^/]+)$/);
+        if (assetMatch && (req.method === 'GET' || req.method === 'HEAD')) {
+            const requestedName = decodeURIComponent(assetMatch[1]);
+            if (requestedName.toLowerCase().endsWith('.apk')) {
+                const apk = this.resolveApkAsset(requestedName);
+                if (!apk) {
+                    res.writeHead(404, { 'Content-Type': 'text/plain' });
+                    res.end('APK Not Found');
+                    return;
+                }
+                return this.serveApkDownload(apk, req, res);
+            }
+        }
+
         // 2. Normalize file path for PWA
         if (pathname === '/') {
             pathname = '/index.html';
@@ -240,6 +288,79 @@ class WebService {
 
         res.writeHead(200, { 'Content-Type': contentType });
         const stream = fs.createReadStream(filePath);
+        stream.on('error', () => {
+            if (!res.headersSent) {
+                res.writeHead(500, { 'Content-Type': 'text/plain' });
+                res.end('500 Internal Server Error');
+            }
+        });
+        stream.pipe(res);
+    }
+
+    /**
+     * Resolves an APK file inside server/assets/.
+     * Prefers convoy.apk, otherwise picks the most recently modified signed .apk.
+     * @param {string|null} requestedFilename
+     * @returns {{ filePath: string, filename: string, size: number, updatedAt: string } | null}
+     */
+    resolveApkAsset(requestedFilename = null) {
+        if (!this.assetsDir || !fs.existsSync(this.assetsDir)) return null;
+
+        if (requestedFilename) {
+            const clean = path.basename(requestedFilename);
+            if (!SAFE_ASSET_NAME_RE.test(clean) || clean !== requestedFilename || !clean.toLowerCase().endsWith('.apk')) {
+                return null;
+            }
+            const filePath = path.join(this.assetsDir, clean);
+            if (!fs.existsSync(filePath)) return null;
+            const stats = fs.statSync(filePath);
+            if (!stats.isFile()) return null;
+            return {
+                filePath,
+                filename: clean,
+                size: stats.size,
+                updatedAt: stats.mtime.toISOString()
+            };
+        }
+
+        const preferredPath = path.join(this.assetsDir, 'convoy.apk');
+        if (fs.existsSync(preferredPath)) {
+            const stats = fs.statSync(preferredPath);
+            if (stats.isFile()) {
+                return {
+                    filePath: preferredPath,
+                    filename: 'convoy.apk',
+                    size: stats.size,
+                    updatedAt: stats.mtime.toISOString()
+                };
+            }
+        }
+
+        const entries = fs.readdirSync(this.assetsDir)
+            .filter((name) => name.toLowerCase().endsWith('.apk') && !name.endsWith('-unsigned.apk'))
+            .map((name) => {
+                const filePath = path.join(this.assetsDir, name);
+                const stats = fs.statSync(filePath);
+                return stats.isFile() ? { filePath, filename: name, size: stats.size, mtimeMs: stats.mtimeMs, updatedAt: stats.mtime.toISOString() } : null;
+            })
+            .filter(Boolean)
+            .sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+        return entries[0] || null;
+    }
+
+    serveApkDownload(apk, req, res) {
+        res.writeHead(200, {
+            'Content-Type': MIME_TYPES['.apk'],
+            'Content-Length': apk.size,
+            'Content-Disposition': 'attachment; filename="Convoy.apk"',
+            'Cache-Control': 'no-cache, must-revalidate'
+        });
+        if (req.method === 'HEAD') {
+            res.end();
+            return;
+        }
+        const stream = fs.createReadStream(apk.filePath);
         stream.on('error', () => {
             if (!res.headersSent) {
                 res.writeHead(500, { 'Content-Type': 'text/plain' });

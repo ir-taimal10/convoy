@@ -7,8 +7,10 @@ Este documento resume cómo ejecutar, probar y depurar todos los componentes de 
 ## 1. Backend Node.js y Central Web (Vite + D3 v7)
 
 ### Flujo de trabajo correcto
-- **Código fuente de Central:** vive en `central-web/` (`src/app.js`, `src/CentralAccountsPanel.js`, `src/charts/DriverExpenseCharts.js`, `src/ConvoyAudioEngine.js`, `src/ConvoyMapEngine.js`, `src/ConvoySvgIcons.js`, `src/style.css`, `static/sw.js`).
-- **Salida compilada:** `cd central-web && npm run build` compila hacia `server/public/` con `emptyOutDir: true` (elimina automáticamente hashes o assets anteriores en cada build). **No editar `server/public/` manualmente.**
+- **Código fuente de Central:** vive en `central-web/` (`src/config.js`, `src/app.js`, `src/CentralAccountsPanel.js`, `src/charts/DriverExpenseCharts.js`, `src/ConvoyAudioEngine.js`, `src/ConvoyMapEngine.js`, `src/ConvoySvgIcons.js`, `src/style.css`, `static/sw.js`).
+- **Salida compilada:** `cd central-web && npm run build` compila hacia `server/public/` con `emptyOutDir: true` (elimina automáticamente hashes o assets anteriores en cada build, sin afectar `server/assets/`). **No editar `server/public/` manualmente.**
+- **Punto único de URLs (`central-web/src/config.js`):** todas las llamadas HTTP (`/api/...`), WebSocket y descarga de APK usan rutas relativas al mismo origen por defecto (`apiBaseUrl: ''`), evitando acoplarse a `http://localhost:8090`. Si el backend cambia de host o puerto, se configura en `SERVER_CONFIG` (`src/config.js`), con `VITE_API_BASE_URL` / `VITE_WS_URL` / `VITE_BACKEND_PORT` (en `.env` o build Vite), o en runtime con `window.__CONVOY_CONFIG__`.
+- **Distribución del APK desde `server/assets/`:** `WebService.js` expone `GET /api/app/info`, `GET|HEAD /api/app/convoy.apk` (alias `/api/app/download`) y `GET|HEAD /assets/<archivo>.apk` con `Content-Type: application/vnd.android.package-archive`. El Service Worker (`static/sw.js`) excluye `/api`, `/assets/` y `.apk` del caché.
 - **Desarrollo en vivo (HMR):**
   ```bash
   node server/server.js            # Backend HTTP/WS en :8090
@@ -30,6 +32,7 @@ En [build.gradle.kts](file:///Users/Ivan/DV/android-auto/app/build.gradle.kts) e
 | **`mobile`** | `./gradlew assembleMobileDebug` | `app/build/outputs/apk/mobile/debug/app-mobile-debug.apk` | Celular físico + proyección **Android Auto** (`app-projected`, `minSdk 26`). |
 | **`automotive`** | `./gradlew assembleAutomotiveDebug` | `app/build/outputs/apk/automotive/debug/app-automotive-debug.apk` | Consola nativa **Android Automotive OS** (`app-automotive`, `CarAppActivity`, `minSdk 29`). |
 
+* **Publicación automática del APK para Central Web:** en [build.gradle.kts](file:///Users/Ivan/DV/android-auto/app/build.gradle.kts), las tareas `copyMobileDebugApkToServer` y `copyMobileReleaseApkToServer` se ejecutan automáticamente con `assembleMobileDebug`, `installMobileDebug`, `assembleMobileRelease` e `installMobileRelease`, copiando el APK firmado resultante a `server/assets/convoy.apk` (y omitiendo `*-unsigned.apk` si `release` no tiene `signingConfig`). `server/assets/*.apk` está ignorado en `.gitignore`.
 * **Regla Kotlin:** mantener `freeCompilerArgs += listOf("-Xjvm-default=all")` para evitar `AbstractMethodError` al agregar métodos por defecto en `ConvoyRealtimeHub.HubListener` con compilación incremental.
 * **IP por defecto del servidor:** configurable vía `local.properties` (`convoy.server.url=ws://190.66.84.199:8090`) o propiedad Gradle `CONVOY_SERVER_URL`.
 

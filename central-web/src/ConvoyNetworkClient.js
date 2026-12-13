@@ -6,6 +6,8 @@
  * protocol message serialization, and dispatching typed convoy events.
  */
 
+import { getWsServerUrl } from './config.js';
+
 export class ConvoyNetworkClient {
     constructor() {
         this.ws = null;
@@ -163,11 +165,7 @@ export class ConvoyNetworkClient {
     }
 
     getDefaultServerUrl() {
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        if (window.location.port === '5173') {
-            return `${protocol}//${window.location.hostname}:8090`;
-        }
-        return `${protocol}//${window.location.host || '127.0.0.1:8090'}`;
+        return getWsServerUrl();
     }
 
     getOrCreateUserId() {

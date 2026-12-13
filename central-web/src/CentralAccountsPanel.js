@@ -1,5 +1,6 @@
 import { renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
 import { ExpenseTimeChart, CategoryDonutChart } from './charts/DriverExpenseCharts.js';
+import { getApiUrl } from './config.js';
 
 /**
  * CentralAccountsPanel.js
@@ -178,7 +179,7 @@ export class CentralAccountsPanel {
 
     async loadFleet() {
         try {
-            const res = await fetch('/api/central/fleet');
+            const res = await fetch(getApiUrl('/api/central/fleet'));
             const data = await res.json();
             this.fleet = Array.isArray(data.fleet) ? data.fleet : [];
             this.renderKpis();
@@ -191,7 +192,7 @@ export class CentralAccountsPanel {
 
     async loadTrips() {
         try {
-            const res = await fetch('/api/trips');
+            const res = await fetch(getApiUrl('/api/trips'));
             const data = await res.json();
             this.trips = Array.isArray(data.trips) ? data.trips : [];
         } catch (e) {
@@ -207,7 +208,7 @@ export class CentralAccountsPanel {
                 page: String(this.filters.page),
                 limit: '10'
             });
-            const res = await fetch(`/api/movements?${q.toString()}`);
+            const res = await fetch(getApiUrl(`/api/movements?${q.toString()}`));
             this.movementsPage = await res.json();
             this.renderMovements();
         } catch (e) {
@@ -347,7 +348,7 @@ export class CentralAccountsPanel {
         try {
             const q = new URLSearchParams();
             if (this.selectedChartDriverId) q.set('driverId', this.selectedChartDriverId);
-            const res = await fetch(`/api/central/analytics?${q.toString()}`);
+            const res = await fetch(getApiUrl(`/api/central/analytics?${q.toString()}`));
             const analytics = await res.json();
 
             const driverName = analytics.driver?.name || 'Toda la flota';
@@ -438,7 +439,7 @@ export class CentralAccountsPanel {
         if (this.filters.driverId) q.set('driverId', this.filters.driverId);
         if (this.filters.from) q.set('from', this.filters.from);
         if (this.filters.to) q.set('to', this.filters.to);
-        return `/api/central/export?${q.toString()}`;
+        return getApiUrl(`/api/central/export?${q.toString()}`);
     }
 
     downloadCsv() {
@@ -478,7 +479,7 @@ export class CentralAccountsPanel {
             async () => {
                 const amount = Number(document.getElementById('act-topup-amount').value);
                 const description = document.getElementById('act-topup-desc').value.trim() || 'Giro de Central';
-                await this.postJson('/api/movements', {
+                await this.postJson(getApiUrl('/api/movements'), {
                     driverId: driver.driverId,
                     driverName: driver.name,
                     type: 'INCOME',
@@ -547,7 +548,7 @@ export class CentralAccountsPanel {
             async () => {
                 const driverId = document.getElementById('act-trip-driver').value.trim();
                 const driver = this.fleet.find((x) => x.driverId === driverId);
-                await this.postJson('/api/trips', {
+                await this.postJson(getApiUrl('/api/trips'), {
                     driverId,
                     driverName: driver?.name || driverId,
                     origin: document.getElementById('act-trip-origin').value.trim(),
@@ -596,7 +597,7 @@ export class CentralAccountsPanel {
                 const returnCash = document.getElementById('act-close-return').checked;
                 const returnedAmount = Number(document.getElementById('act-close-amount').value) || 0;
                 const notes = document.getElementById('act-close-notes').value.trim();
-                await this.postJson(`/api/trips/${encodeURIComponent(trip.tripId)}/close`, {
+                await this.postJson(getApiUrl(`/api/trips/${encodeURIComponent(trip.tripId)}/close`), {
                     returnCash,
                     returnedAmount,
                     notes
@@ -633,14 +634,15 @@ export class CentralAccountsPanel {
     }
 
     openReceiptModal(url, title) {
+        const resolvedUrl = getApiUrl(url);
         const modal = document.getElementById('receipt-modal');
         const img = document.getElementById('receipt-modal-img');
         const ttl = document.getElementById('receipt-modal-title');
         const dl = document.getElementById('receipt-modal-download');
         if (!modal || !img) return;
         if (ttl) ttl.textContent = title || 'Soporte de Factura';
-        img.src = url;
-        if (dl) dl.href = url;
+        img.src = resolvedUrl;
+        if (dl) dl.href = resolvedUrl;
         modal.classList.add('visible');
     }
 

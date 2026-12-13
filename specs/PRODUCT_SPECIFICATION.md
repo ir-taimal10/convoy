@@ -149,6 +149,7 @@ Además del mapa táctico y la radio PTT que ya existen en la PWA, la Central in
 2. **Registro de Giros / Reposiciones a Móvil:** cuando un conductor se queda sin dinero a bordo, Central registra el envío/transferencia hacia ese móvil y actualiza su saldo en tiempo real.
 3. **Auditoría y Liquidación de Viaje:** vista de movimientos por móvil/viaje (ingresos, gastos, saldo esperado) y botón de **Cierre / Cruce de cuentas** registrando el excedente entregado a Central.
 4. **Repositorio de Facturas y Reportes para Google Sheets:** visor y descarga de imágenes de facturas filtradas por viaje, conductor y rango de fechas, con exportación directa de **reportes en CSV / TSV listos para importar en Google Sheets** (columnas: Fecha, Móvil/Placa, Viaje, Tipo, Categoría, Descripción, Monto COP, Saldo a Bordo, URL/Soporte Factura) y descarga en ZIP para declaración de renta.
+5. **Distribución directa de la App Android:** enlace visible **"Descargar la app Convoy"** para descargar `Convoy.apk` (`GET /api/app/convoy.apk`, metadatos en `GET /api/app/info`) desde `server/assets/convoy.apk`, generado automáticamente al compilar la variante `mobile` con Gradle.
 
 ---
 
@@ -173,10 +174,11 @@ Además del mapa táctico y la radio PTT que ya existen en la PWA, la Central in
 3. **Sincronización en tiempo real + Offline-first en el móvil:**
    * Los movimientos registrados sin señal en carretera se guardan en cola local en el celular (SQLite/Room) y se sincronizan automáticamente con la Central al recuperar datos móviles (`NetworkCallback`).
    * Cada ingreso, gasto o giro de Central emite un evento WebSocket para refrescar el saldo al instante en el móvil y en la pantalla de Central.
-4. **APIs paginadas:**
+4. **APIs paginadas y distribución:**
    * `GET /api/movements?driverId=...&type=ALL|INCOME|EXPENSE&page=1&limit=10` (últimos 10 paginados).
    * `GET /api/rooms/:roomId/participants?page=1&limit=15` (participantes paginados).
    * `GET /api/places?roomId=...` y `POST /api/places` (globos compartidos en mapa).
+   * `GET /api/app/info` y `GET /api/app/convoy.apk` (disponibilidad y descarga del APK móvil compilado en `server/assets/convoy.apk`).
 
 ---
 

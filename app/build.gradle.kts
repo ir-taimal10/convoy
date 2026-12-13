@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Properties
 
 plugins {
@@ -81,4 +82,59 @@ dependencies {
 
     // Real-Time Multi-User WebSockets & Networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+}
+
+val serverAssetsDir = rootProject.layout.projectDirectory.dir("server/assets")
+
+androidComponents {
+    onVariants(selector().withFlavor("formFactor" to "mobile")) { variant ->
+        val capName = variant.name.replaceFirstChar { it.uppercase() }
+        val isRelease = variant.buildType == "release"
+        val apkInputDir = variant.artifacts.get(SingleArtifact.APK)
+        val stampFile = layout.buildDirectory.file("intermediates/server_apk_sync/${variant.name}.stamp")
+
+        val copyTask = tasks.register("copy${capName}ApkToServer") {
+            group = "distribution"
+            description = "Copies the compiled $capName APK into server/assets/convoy.apk"
+            inputs.dir(apkInputDir)
+            outputs.file(stampFile)
+            outputs.upToDateWhen { serverAssetsDir.file("convoy.apk").asFile.exists() }
+
+            doLast {
+                val apkDir = apkInputDir.get().asFile
+                val apks = apkDir.listFiles { file ->
+                    file.isFile && file.extension == "apk"
+                }?.toList().orEmpty()
+
+                val signedApk = apks.firstOrNull { !it.name.endsWith("-unsigned.apk") }
+                if (signedApk == null) {
+                    if (isRelease) {
+                        logger.lifecycle("[Convoy] Skipping unsigned release APK copy to server/assets.")
+                        return@doLast
+                    }
+                    throw GradleException("No APK found in ${apkDir.absolutePath}")
+                }
+
+                val targetDir = serverAssetsDir.asFile
+                targetDir.mkdirs()
+                val targetFile = File(targetDir, "convoy.apk")
+                signedApk.copyTo(targetFile, overwrite = true)
+
+                val stamp = stampFile.get().asFile
+                stamp.parentFile.mkdirs()
+                stamp.writeText("${signedApk.name}:${targetFile.length()}:${System.currentTimeMillis()}\n")
+                logger.lifecycle("[Convoy] Copied ${signedApk.name} -> ${targetFile.absolutePath}")
+            }
+        }
+
+        if (isRelease) {
+            copyTask.configure {
+                mustRunAfter("copyMobileDebugApkToServer")
+            }
+        }
+
+        tasks.matching { it.name == "assemble$capName" || it.name == "install$capName" }.configureEach {
+            dependsOn(copyTask)
+        }
+    }
 }
