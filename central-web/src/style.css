@@ -587,6 +587,25 @@ html, body {
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.audio-state.blocked {
+    color: #FECA14;
+    background: rgba(254, 202, 20, 0.12);
+    padding: 4px 12px;
+    border-radius: 14px;
+}
+
+#btn-audio-toggle.needs-unlock {
+    border-color: #FECA14;
+    color: #FECA14;
+}
+
+#btn-audio-toggle.muted {
+    border-color: #FE5F55;
+    color: #FE5F55;
+    opacity: 0.75;
 }
 
 .audio-state.active {

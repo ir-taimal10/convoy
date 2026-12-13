@@ -60,13 +60,14 @@ class ConvoyApp {
         this.bindNetworkEvents();
         this.network.connect(null, this.room, null, this.userName);
 
-        // 4. Bind Audio VU Meter
+        // 4. Bind Audio VU Meter & Browser Autoplay Unlock
         this.audio.onVolumeLevelCallback = (level) => {
             const vuBar = document.getElementById('ptt-vu-bar');
             if (vuBar) {
                 vuBar.style.width = `${Math.min(100, Math.round(level * 100))}%`;
             }
         };
+        this.bindAudioUnlock();
 
         // 5. Bind User Interface Controls
         this.bindUiEvents();
@@ -174,7 +175,8 @@ class ConvoyApp {
 
         // Ephemeral Voice Streaming
         this.network.on('voice', (data) => {
-            const { userId, name, audio, isEnd } = data;
+            const { userId, name, audio, isEnd, sampleRate } = data;
+            if (userId === this.network.userId) return;
             const peer = this.peers.get(userId);
 
             if (!isEnd) {
@@ -190,7 +192,7 @@ class ConvoyApp {
             this.renderPeersList();
 
             // Feed raw PCM into Web Audio playback engine
-            this.audio.playIncomingAudio(audio, isEnd);
+            this.audio.playIncomingAudio(audio, isEnd, sampleRate || 16000);
         });
 
         // Peer Left
@@ -364,6 +366,74 @@ class ConvoyApp {
                 );
             }
         }, 3000);
+    }
+
+    bindAudioUnlock() {
+        const badge = document.getElementById('audio-state-badge');
+        const btnAudio = document.getElementById('btn-audio-toggle');
+
+        const refreshAudioBtn = () => {
+            if (!btnAudio) return;
+            if (this.audio.isMuted) {
+                btnAudio.classList.add('muted');
+                btnAudio.classList.remove('needs-unlock');
+                btnAudio.title = 'Radio silenciada (clic para activar)';
+            } else if (this.audio.isSuspended()) {
+                btnAudio.classList.add('needs-unlock');
+                btnAudio.classList.remove('muted');
+                btnAudio.title = 'Toca para activar audio del navegador';
+            } else {
+                btnAudio.classList.remove('muted', 'needs-unlock');
+                btnAudio.title = 'Audio activo (clic para silenciar)';
+            }
+        };
+
+        this.audio.onAudioBlockedCallback = () => {
+            refreshAudioBtn();
+            this.updateAudioState(false, '🔇 Toca aquí para activar el sonido de la radio');
+            badge?.classList.add('blocked');
+        };
+
+        this.audio.onAudioUnlockedCallback = () => {
+            refreshAudioBtn();
+            badge?.classList.remove('blocked');
+            if (!this.audio.isMuted) {
+                this.updateAudioState(false, `Audio activo • Sala ${this.room}`);
+            }
+        };
+
+        const unlockOnce = async () => {
+            const ok = await this.audio.unlock();
+            refreshAudioBtn();
+            if (ok) {
+                window.removeEventListener('pointerdown', unlockOnce);
+                window.removeEventListener('keydown', unlockOnce);
+            }
+        };
+
+        window.addEventListener('pointerdown', unlockOnce, { passive: true });
+        window.addEventListener('keydown', unlockOnce, { passive: true });
+
+        badge?.addEventListener('click', () => {
+            this.audio.unlock().then(() => {
+                if (this.audio.isMuted) this.audio.setMuted(false);
+                refreshAudioBtn();
+            });
+        });
+
+        btnAudio?.addEventListener('click', async () => {
+            if (this.audio.isSuspended()) {
+                await this.audio.unlock();
+                this.audio.setMuted(false);
+                this.showToast('🔊 Audio de radio activado');
+            } else {
+                this.audio.setMuted(!this.audio.isMuted);
+                this.showToast(this.audio.isMuted ? '🔇 Radio silenciada en Central' : '🔊 Radio activa en Central');
+            }
+            refreshAudioBtn();
+        });
+
+        refreshAudioBtn();
     }
 
     updateAudioState(isActive, message) {
