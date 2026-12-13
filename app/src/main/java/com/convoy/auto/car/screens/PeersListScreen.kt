@@ -10,16 +10,22 @@ import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.convoy.auto.ConvoyApp
 import com.convoy.auto.R
 import com.convoy.auto.network.ConvoyPeer
 import com.convoy.auto.network.ConvoyRealtimeHub
 
-class PeersListScreen(carContext: CarContext) : Screen(carContext), ConvoyRealtimeHub.HubListener {
+class PeersListScreen(
+    carContext: CarContext,
+    private val onSelectPeer: ((Double, Double) -> Unit)? = null
+) : Screen(carContext), ConvoyRealtimeHub.HubListener, DefaultLifecycleObserver {
 
     private val hub = ConvoyApp.instance.hub
 
     init {
+        lifecycle.addObserver(this)
         hub.addListener(this)
     }
 
@@ -28,6 +34,9 @@ class PeersListScreen(carContext: CarContext) : Screen(carContext), ConvoyRealti
             .setNoItemsMessage(carContext.getString(R.string.no_peers_connected))
 
         val peers = hub.getPeers()
+            .sortedBy { it.distanceTo(hub.myLatitude, hub.myLongitude) }
+            .take(6)
+
         for (peer in peers) {
             val distMeters = peer.distanceTo(hub.myLatitude, hub.myLongitude)
 
@@ -50,7 +59,7 @@ class PeersListScreen(carContext: CarContext) : Screen(carContext), ConvoyRealti
                         .build()
                 )
                 .setOnClickListener {
-                    // Clicking peer can center map or request direct ping
+                    onSelectPeer?.invoke(peer.latitude, peer.longitude)
                     screenManager.pop()
                 }
                 .build()
@@ -76,4 +85,8 @@ class PeersListScreen(carContext: CarContext) : Screen(carContext), ConvoyRealti
     override fun onIncomingAudioPacket(packet: com.convoy.auto.ptt.PttAudioPacket) {}
 
     override fun onMyLocationUpdated(lat: Double, lng: Double, bearing: Float) {}
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        hub.removeListener(this)
+    }
 }

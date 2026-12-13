@@ -101,6 +101,13 @@ class ConvoyWebSocketClient(
             ?.apply()
     }
 
+    fun switchRoom(room: String) {
+        val cleanRoom = room.trim().ifEmpty { "GENERAL" }
+        roomCode = cleanRoom
+        prefs?.edit()?.putString(KEY_ROOM_CODE, cleanRoom)?.apply()
+        connect(serverUrl, cleanRoom)
+    }
+
     fun resetToDefaultServerUrl(): String {
         val defaultUrl = normalizeServerUrl(BuildConfig.DEFAULT_SERVER_URL)
         saveConnectionSettings(defaultUrl, roomCode, isCustomServer = false)

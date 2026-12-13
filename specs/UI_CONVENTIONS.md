@@ -79,3 +79,19 @@ Para conservar paridad visual 1:1 entre la app del celular y Central Web:
    * Los 5 avatares de vehículo (`triangle`, `truck_red`, `truck_cyan`, `truck_dark`, `truck_orange`) se dibujan en vector idéntico al móvil en mapa, lista lateral, tabla de flota y selector de gráficas.
 4. **Separación de roles en flota:** los clientes con rol `CENTRAL` (`central_*`) nunca deben mostrarse como vehículos dentro de *Flota y cajas*.
 5. **Enlace de descarga del APK y URLs desacopladas:** Central Web incluye el enlace **"Descargar la app Convoy"** en la barra superior (`#btn-download-apk`) y en el pie del panel de vehículos en pantallas `< 960px` (`#drawer-download-apk`). Todas las rutas HTTP/WS se resuelven desde un punto único ([config.js](file:///Users/Ivan/DV/android-auto/central-web/src/config.js)) usando rutas relativas al origen actual por defecto.
+
+---
+
+## 6. Convenciones de Android Auto / AAOS (`NavigationTemplate`)
+
+Para mantener la pantalla del vehículo limpia, legible en movimiento y conforme a Google Car App Library:
+
+1. **Botones solo con ícono en mapa ([CarMapScreen.kt](file:///Users/Ivan/DV/android-auto/app/src/main/java/com/convoy/auto/car/screens/CarMapScreen.kt)):**
+   * `ActionStrip` (4 acciones sin título): Menú (`ic_menu`), Sitios (`ic_place_pin`), Silenciar/Activar audio (`ic_volume_on` / `ic_volume_off`) y Amigos (`ic_group_peers`).
+   * `MapActionStrip` (3 controles sin título): botón primario **PTT** (`FLAG_PRIMARY | FLAG_IS_PERSISTENT`, fondo `#991B1B` / `#FE5F55` al transmitir), Centrar (`ic_my_location`) y `Action.PAN`.
+2. **Lienzo limpio sin textos flotantes innecesarios ([CarSurfaceRenderer.kt](file:///Users/Ivan/DV/android-auto/app/src/main/java/com/convoy/auto/map/CarSurfaceRenderer.kt)):**
+   * Globos de sitios globales dibujados con `showTitle = false` (sin recuadros tapando calles).
+   * Sin tarjetas de texto superior (`CONVOY ACTIVO`) ni etiqueta `"Tú"` bajo el vehículo propio.
+   * Velocímetro circular (`0 km/h`) posicionado en la esquina inferior derecha junto a `MapActionStrip`, respetando `stableArea ?: visibleArea`.
+3. **Subpantallas `ListTemplate` seguras en conducción:**
+   * `ConvoyMenuScreen`, `CarRoomsScreen`, `CarPlacesScreen` y `PeersListScreen` limitan sus listas a un máximo de 6 ítems ordenados por distancia.

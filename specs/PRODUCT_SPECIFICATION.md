@@ -136,8 +136,12 @@ Dentro de **Ajustes**:
 
 ### 2.7. Consola de Android Auto (Vehículo)
 
-Por restricciones de seguridad vial de Google Car App Library:
-* En la pantalla del vehículo se muestra el **mapa nocturno con los avatares de tractomulas y globos de sitios de interés**, **botón PTT en el `ActionStrip`**, **contador de amigos** y **lista paginada de participantes**.
+Por restricciones de seguridad vial de Google Car App Library (`NavigationTemplate` + `ListTemplate`):
+* En la pantalla del vehículo se muestra el **mapa nocturno con los avatares de tractomulas, globos limpios de sitios de interés (`showTitle = false`) y velocímetro circular (`km/h`) junto al botón PTT** en la esquina inferior derecha.
+* Todos los botones sobre el mapa son **solo íconos sin texto**:
+  * **`ActionStrip` (4 botones):** Menú Convoy (`ConvoyMenuScreen`), Sitios en ruta (`CarPlacesScreen`), Silenciar/Activar radio y Lista de amigos (`PeersListScreen`).
+  * **`MapActionStrip` (3 controles):** Botón primario **PTT** carmesí (`#991B1B` / `#FE5F55` al transmitir), **Centrar** vehículo y **Explorar (`Action.PAN`)** con soporte de scroll y zoom táctil.
+* Las pantallas secundarias (`ListTemplate`, hasta 6 ítems por límite de conducción) permiten consultar resumen de caja/viaje en solo lectura, cambiar de sala de radio (`CarRoomsScreen`), centrar el mapa en amigos o sitios cercanos y silenciar el audio.
 * Los formularios de **caja, cámara de facturas, creación de viajes y ajustes avanzados** permanecen en la app del **celular** (y en la **Central Web**) para no distraer durante la conducción.
 
 ---
