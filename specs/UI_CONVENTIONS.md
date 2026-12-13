@@ -51,7 +51,7 @@ La interfaz en cabina y en la ventana principal exige **cero ruido visual**, ins
 
 | Contexto | ✅ Forma Aprobada | ❌ Evitar |
 | :--- | :--- | :--- |
-| **Píldora inferior sobre PTT** | `GENERAL` *(nombre de sala o vía)* | `Sala GENERAL • Mantén el mapa para marcar sitio` |
+| **Lienzo principal móvil** | Solo íconos flotantes y velocímetro (sin píldoras `GENERAL` ni `GENERAL • N en ruta`) | Píldoras de estado o sala sobre el mapa o sobre el PTT |
 | **Botón guardar formularios** | `Guardar` | `Guardar y Conectar` |
 | **Botón sala por defecto** | `Sala Pública` | `Usar Sala Pública (GENERAL)` |
 | **Botón nueva sala privada** | `Crear Convoy Privado` | `Crear Convoy Privado (nueva sala)` |
@@ -95,10 +95,11 @@ Para mantener la pantalla del vehículo limpia, legible en movimiento y conforme
 
 1. **Botones solo con ícono en mapa ([CarMapScreen.kt](file:///Users/Ivan/DV/android-auto/app/src/main/java/com/convoy/auto/car/screens/CarMapScreen.kt)):**
    * `ActionStrip` (4 acciones sin título): Menú (`ic_menu`), Sitios (`ic_place_pin`), Silenciar/Activar audio (`ic_volume_on` / `ic_volume_off`) y Amigos (`ic_group_peers`).
-   * `MapActionStrip` (3 controles sin título): botón primario **PTT** (`FLAG_PRIMARY | FLAG_IS_PERSISTENT`, fondo `#991B1B` / `#FE5F55` al transmitir), Centrar (`ic_my_location`) y `Action.PAN`.
+   * `MapActionStrip` (3 controles sin título): botón primario **PTT** (`FLAG_PRIMARY | FLAG_IS_PERSISTENT`, fondo `#991B1B` / `#FE5F55` al transmitir), Centrar / Zoom 3 niveles cuyo ícono anticipa el siguiente modo (`ic_zoom_city` → `ic_zoom_country` → `ic_my_location`) y `Action.PAN`.
 2. **Lienzo limpio sin textos flotantes innecesarios ([CarSurfaceRenderer.kt](file:///Users/Ivan/DV/android-auto/app/src/main/java/com/convoy/auto/map/CarSurfaceRenderer.kt)):**
    * Globos de sitios globales dibujados con `showTitle = false` (sin recuadros tapando calles).
    * Sin tarjetas de texto superior (`CONVOY ACTIVO`) ni etiqueta `"Tú"` bajo el vehículo propio.
+   * Indicadores compactos de color en el borde exterior del lienzo (`0..surfaceWidth × 0..surfaceHeight`) cuando algún compañero está fuera del área visible, sin etiquetas de texto invasivas ni saltos al ocultar/mostrar controles.
    * Velocímetro circular (`0 km/h`) posicionado en la esquina inferior derecha junto a `MapActionStrip`, respetando `stableArea ?: visibleArea`.
 3. **Subpantallas `ListTemplate` seguras en conducción:**
    * `ConvoyMenuScreen`, `CarRoomsScreen`, `CarPlacesScreen` y `PeersListScreen` limitan sus listas a un máximo de 6 ítems ordenados por distancia.

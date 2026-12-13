@@ -215,18 +215,23 @@ class CarMapScreen(carContext: CarContext) : Screen(carContext),
             .build()
         mapActionStripBuilder.addAction(pttAction)
 
+        val nextAction = com.convoy.auto.map.MapZoomLevel.nextActionFor(
+            surfaceRenderer.getZoomLevel(),
+            surfaceRenderer.isFollowing()
+        )
         val centerMapAction = Action.Builder()
             .setIcon(
-                CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_my_location))
+                CarIcon.Builder(IconCompat.createWithResource(carContext, nextAction.iconRes))
                     .setTint(cyanTint)
                     .build()
             )
             .setOnClickListener {
-                surfaceRenderer.recenter()
+                val nextZoom = surfaceRenderer.cycleZoomOrRecenter()
                 carContext.getCarService(AppManager::class.java).showToast(
-                    "Centrando en tu vehículo",
+                    nextZoom.toastLabel,
                     androidx.car.app.CarToast.LENGTH_SHORT
                 )
+                invalidate()
             }
             .build()
         mapActionStripBuilder.addAction(centerMapAction)

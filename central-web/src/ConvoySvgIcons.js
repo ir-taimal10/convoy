@@ -3,6 +3,15 @@
  * Íconos vectoriales oficiales de Convoy sincronizados 1:1 con Android (ConvoyMapArtwork.kt).
  */
 
+export function getVehicleAvatarColor(avatarId = 'triangle') {
+    const id = String(avatarId || 'triangle').toLowerCase();
+    if (id === 'truck_red' || id === 'classic_red' || id === 'mula_roja') return '#FE5F55';
+    if (id === 'truck_cyan' || id === 'waze_cyan' || id === 'mula_cian') return '#33CCFF';
+    if (id === 'truck_dark' || id === 'night_amber' || id === 'mula_nocturna') return '#FECA14';
+    if (id === 'truck_orange' || id === 'heavy_orange' || id === 'mula_naranja') return '#F08000';
+    return '#00D664';
+}
+
 export function renderVehicleAvatarSvg(avatarId = 'triangle', size = 34, isSelf = false) {
     const id = String(avatarId || 'triangle').toLowerCase();
 

@@ -37,39 +37,6 @@
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_menu" />
 
-            <!-- Top-Center: Active Voice / Connection Status Pill -->
-            <LinearLayout
-                android:id="@+id/cardVoiceStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
-                android:layout_alignParentTop="true"
-                android:layout_marginHorizontal="64dp"
-                android:background="@drawable/bg_waze_pill"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="8dp">
-
-                <View
-                    android:id="@+id/voiceDot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/ic_mic_active" />
-
-                <TextView
-                    android:id="@+id/tvAudioState"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="GENERAL • En línea"
-                    android:textColor="@color/white"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
             <!-- Top-Right Stack: Audio/Place, Mute, Room Count Badge -->
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -171,21 +138,6 @@
                     android:src="@drawable/ic_my_location"
                     app:tint="@color/waze_cyan" />
             </LinearLayout>
-
-            <!-- Bottom Center Pill: Street / Mode / Quick Add Place -->
-            <TextView
-                android:id="@+id/tvStreetPill"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/bg_waze_pill"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="8dp"
-                android:text="GENERAL"
-                android:textColor="@color/white"
-                android:textSize="13sp"
-                android:textStyle="bold" />
 
             <!-- Full-width Red Push-to-Talk Bar with White Centered Mic -->
             <com.google.android.material.button.MaterialButton

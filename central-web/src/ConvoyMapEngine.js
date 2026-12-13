@@ -9,7 +9,13 @@
  * 4. Handling map controls (auto-centering, follow mode, zoom).
  */
 
-import { renderPlaceBalloonSvg, renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
+import { getVehicleAvatarColor, renderPlaceBalloonSvg, renderVehicleAvatarSvg } from './ConvoySvgIcons.js';
+
+export const MAP_ZOOM_PRESETS = [
+    { key: 'local', zoom: 17, label: 'Zoom local', actionLabel: 'Centrar en zona local' },
+    { key: 'city', zoom: 13, label: 'Zoom ciudad (20 km)', actionLabel: 'Ver ciudad completa' },
+    { key: 'country', zoom: 7.5, label: 'Zoom país', actionLabel: 'Ver mapa del país' }
+];
 
 export class ConvoyMapEngine {
     constructor(containerId) {
@@ -20,8 +26,9 @@ export class ConvoyMapEngine {
         this.placeMarkers = new Map(); // Map<placeId, marker>
         this.rangeRings = [];
         this.isFollowMode = true;
+        this.zoomPresetIndex = 2; // Central Web starts in country-wide view
         this.currentCenter = [3.3655, -76.5206]; // Default to current region
-        this.peerColors = ['#00E676', '#FFAB00', '#00E5FF', '#E040FB', '#FF5252'];
+        this.peerColors = ['#00D664', '#FECA14', '#33CCFF', '#9D4EDD', '#F08000'];
     }
 
     init() {
@@ -32,7 +39,10 @@ export class ConvoyMapEngine {
 
         this.map = L.map(this.containerId, {
             center: this.currentCenter,
-            zoom: 15,
+            zoom: MAP_ZOOM_PRESETS[this.zoomPresetIndex].zoom,
+            minZoom: 4,
+            maxZoom: 19,
+            zoomSnap: 0.25,
             zoomControl: false,
             attributionControl: false
         });
@@ -52,6 +62,7 @@ export class ConvoyMapEngine {
         });
 
         this.currentLayerType = 'dark';
+        this.edgeLayerEl = document.getElementById('edge-radar-layer');
 
         // Add custom range rings (500m, 1km)
         this.updateRangeRings(this.currentCenter[0], this.currentCenter[1]);
@@ -61,6 +72,20 @@ export class ConvoyMapEngine {
             this.isFollowMode = false;
             window.dispatchEvent(new CustomEvent('follow-mode-changed', { detail: false }));
         });
+
+        this.map.on('move zoomend resize', () => {
+            this.renderEdgeIndicators();
+        });
+    }
+
+    getActiveZoomPreset() {
+        return MAP_ZOOM_PRESETS[this.zoomPresetIndex] || MAP_ZOOM_PRESETS[0];
+    }
+
+    getNextZoomPreset() {
+        if (!this.isFollowMode) return MAP_ZOOM_PRESETS[0];
+        const nextIdx = (this.zoomPresetIndex + 1) % MAP_ZOOM_PRESETS.length;
+        return MAP_ZOOM_PRESETS[nextIdx] || MAP_ZOOM_PRESETS[0];
     }
 
     setFollowMode(enabled) {
@@ -68,6 +93,34 @@ export class ConvoyMapEngine {
         if (enabled && this.currentCenter) {
             this.map.panTo(this.currentCenter, { animate: true });
         }
+    }
+
+    cycleRecenterOrZoom() {
+        if (!this.map) return { active: MAP_ZOOM_PRESETS[0], next: MAP_ZOOM_PRESETS[1] };
+        if (!this.isFollowMode) {
+            this.zoomPresetIndex = 0;
+            this.isFollowMode = true;
+        } else {
+            this.zoomPresetIndex = (this.zoomPresetIndex + 1) % MAP_ZOOM_PRESETS.length;
+        }
+        const preset = this.getActiveZoomPreset();
+        if (this.currentCenter) {
+            this.map.setView(this.currentCenter, preset.zoom, { animate: true });
+        } else {
+            this.map.setZoom(preset.zoom, { animate: true });
+        }
+        window.dispatchEvent(new CustomEvent('follow-mode-changed', { detail: true }));
+        this.renderEdgeIndicators();
+        return { active: preset, next: this.getNextZoomPreset() };
+    }
+
+    focusOnLocation(lat, lng) {
+        if (!this.map) return;
+        this.isFollowMode = false;
+        this.zoomPresetIndex = 0;
+        this.map.setView([lat, lng], MAP_ZOOM_PRESETS[0].zoom, { animate: true });
+        window.dispatchEvent(new CustomEvent('follow-mode-changed', { detail: false }));
+        this.renderEdgeIndicators();
     }
 
     renderFavoritePlaces(places = []) {
@@ -189,6 +242,7 @@ export class ConvoyMapEngine {
                 }
             }
         }
+        this.renderEdgeIndicators();
     }
 
     setPeerTalking(userId, isTalking) {
@@ -208,6 +262,7 @@ export class ConvoyMapEngine {
                     speedEl.textContent = this.formatPeerSubtext(entry.peerData.speed || 0, entry.peerData.plate, isTalking);
                 }
             }
+            this.renderEdgeIndicators();
         }
     }
 
@@ -216,7 +271,76 @@ export class ConvoyMapEngine {
         if (entry) {
             this.map.removeLayer(entry.marker);
             this.peerMarkers.delete(userId);
+            this.renderEdgeIndicators();
         }
+    }
+
+    renderEdgeIndicators() {
+        if (!this.map || !this.edgeLayerEl) return;
+        const size = this.map.getSize();
+        if (!size || size.x <= 0 || size.y <= 0) return;
+
+        const w = size.x;
+        const h = size.y;
+        const originX = w / 2;
+        const originY = h / 2;
+        const boundsLeft = 4;
+        const boundsTop = 6;
+        const boundsRight = w - 4;
+        const boundsBottom = h - 6;
+        const halfLen = 19;
+
+        const frag = document.createDocumentFragment();
+        for (const entry of this.peerMarkers.values()) {
+            const { peerData } = entry;
+            if (!peerData || !peerData.lat || !peerData.lng) continue;
+
+            const pt = this.map.latLngToContainerPoint([peerData.lat, peerData.lng]);
+            if (pt.x >= 0 && pt.x <= w && pt.y >= 0 && pt.y <= h) continue;
+
+            const dx = pt.x - originX;
+            const dy = pt.y - originY;
+            if (dx === 0 && dy === 0) continue;
+
+            const tx = dx > 0 ? (boundsRight - originX) / dx : dx < 0 ? (boundsLeft - originX) / dx : Infinity;
+            const ty = dy > 0 ? (boundsBottom - originY) / dy : dy < 0 ? (boundsTop - originY) / dy : Infinity;
+            const t = Math.min(tx, ty);
+            if (!Number.isFinite(t) || t <= 0) continue;
+
+            const hitX = originX + dx * t;
+            const hitY = originY + dy * t;
+            const color = peerData.isTalking ? '#FE5F55' : getVehicleAvatarColor(peerData.avatarId);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `edge-radar-pill ${peerData.isTalking ? 'talking' : ''}`;
+            btn.style.backgroundColor = color;
+            btn.style.boxShadow = `0 0 10px ${color}`;
+
+            if (tx <= ty) {
+                const side = dx < 0 ? 'left' : 'right';
+                btn.classList.add(side);
+                const cy = Math.max(boundsTop + halfLen, Math.min(boundsBottom - halfLen, hitY));
+                btn.style.top = `${cy}px`;
+                btn.style[side] = '3px';
+            } else {
+                const side = dy < 0 ? 'top' : 'bottom';
+                btn.classList.add(side);
+                const cx = Math.max(boundsLeft + halfLen, Math.min(boundsRight - halfLen, hitX));
+                btn.style.left = `${cx}px`;
+                btn.style[side] = '3px';
+            }
+
+            const centerLatLng = this.map.getCenter();
+            const distKm = (this.map.distance(centerLatLng, [peerData.lat, peerData.lng]) / 1000).toFixed(1);
+            const label = `${peerData.name} • ${distKm} km`;
+            btn.title = label;
+            btn.setAttribute('aria-label', label);
+            btn.addEventListener('click', () => this.focusOnLocation(peerData.lat, peerData.lng));
+            frag.appendChild(btn);
+        }
+
+        this.edgeLayerEl.replaceChildren(frag);
     }
 
     fitAllVehicles() {
@@ -231,9 +355,12 @@ export class ConvoyMapEngine {
         if (points.length > 1) {
             this.map.fitBounds(L.latLngBounds(points), { padding: [50, 50], maxZoom: 16 });
             this.isFollowMode = false;
+            window.dispatchEvent(new CustomEvent('follow-mode-changed', { detail: false }));
         } else if (this.currentCenter) {
-            this.map.setView(this.currentCenter, 15);
+            this.zoomPresetIndex = 2;
+            this.map.setView(this.currentCenter, MAP_ZOOM_PRESETS[2].zoom);
             this.isFollowMode = true;
+            window.dispatchEvent(new CustomEvent('follow-mode-changed', { detail: true }));
         }
     }
 

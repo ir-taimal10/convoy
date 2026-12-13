@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import kotlin.math.min
 import kotlin.math.sin
 
 enum class VehicleAvatar(
@@ -14,7 +15,8 @@ enum class VehicleAvatar(
     val subtitle: String,
     val cabColorHex: String,
     val trailerColorHex: String,
-    val accentColorHex: String
+    val accentColorHex: String,
+    val indicatorColorHex: String
 ) {
     TRIANGLE(
         id = "triangle",
@@ -22,7 +24,8 @@ enum class VehicleAvatar(
         subtitle = "Cursor direccional estilo Waze",
         cabColorHex = "#00D664",
         trailerColorHex = "#00D664",
-        accentColorHex = "#33CCFF"
+        accentColorHex = "#33CCFF",
+        indicatorColorHex = "#00D664"
     ),
     TRUCK_RED(
         id = "truck_red",
@@ -30,7 +33,8 @@ enum class VehicleAvatar(
         subtitle = "Cabezote rojo cromado + tráiler",
         cabColorHex = "#FE5F55",
         trailerColorHex = "#E2E8F0",
-        accentColorHex = "#FECA14"
+        accentColorHex = "#FECA14",
+        indicatorColorHex = "#FE5F55"
     ),
     TRUCK_CYAN(
         id = "truck_cyan",
@@ -38,7 +42,8 @@ enum class VehicleAvatar(
         subtitle = "Tractocamión aerodinámico Waze",
         cabColorHex = "#33CCFF",
         trailerColorHex = "#F8FAFC",
-        accentColorHex = "#0099FF"
+        accentColorHex = "#0099FF",
+        indicatorColorHex = "#33CCFF"
     ),
     TRUCK_DARK(
         id = "truck_dark",
@@ -46,7 +51,8 @@ enum class VehicleAvatar(
         subtitle = "Cabezote oscuro + luces ámbar",
         cabColorHex = "#22262D",
         trailerColorHex = "#334155",
-        accentColorHex = "#FECA14"
+        accentColorHex = "#FECA14",
+        indicatorColorHex = "#FECA14"
     ),
     TRUCK_ORANGE(
         id = "truck_orange",
@@ -54,7 +60,8 @@ enum class VehicleAvatar(
         subtitle = "Tractor naranja líder de ruta",
         cabColorHex = "#F08000",
         trailerColorHex = "#FDE68A",
-        accentColorHex = "#FFFFFF"
+        accentColorHex = "#FFFFFF",
+        indicatorColorHex = "#F08000"
     );
 
     companion object {
@@ -317,5 +324,110 @@ object ConvoyMapArtwork {
             canvas.drawRoundRect(RectF(bx1, by1, bx2, by2), 10f, 10f, labelBgPaint)
             canvas.drawText(shortTitle, px - tw / 2f, by1 + 21f, labelTextPaint)
         }
+    }
+
+    enum class EdgeSide { LEFT, RIGHT, TOP, BOTTOM }
+
+    data class EdgeIndicatorPlacement(
+        val side: EdgeSide,
+        val cx: Float,
+        val cy: Float,
+        val rect: RectF
+    )
+
+    /**
+     * Computes a Need-for-Speed style edge bar placement when a peer lies outside
+     * the visible map bounds. Returns null if the peer is already visible inside bounds.
+     */
+    fun computeEdgeIndicator(
+        px: Float,
+        py: Float,
+        originX: Float,
+        originY: Float,
+        boundsLeft: Float,
+        boundsTop: Float,
+        boundsRight: Float,
+        boundsBottom: Float,
+        barLength: Float,
+        barThickness: Float
+    ): EdgeIndicatorPlacement? {
+        if (boundsRight <= boundsLeft || boundsBottom <= boundsTop) return null
+        if (px in boundsLeft..boundsRight && py in boundsTop..boundsBottom) return null
+
+        val dx = px - originX
+        val dy = py - originY
+        if (dx == 0f && dy == 0f) return null
+
+        val tx = when {
+            dx > 0f -> (boundsRight - originX) / dx
+            dx < 0f -> (boundsLeft - originX) / dx
+            else -> Float.POSITIVE_INFINITY
+        }
+        val ty = when {
+            dy > 0f -> (boundsBottom - originY) / dy
+            dy < 0f -> (boundsTop - originY) / dy
+            else -> Float.POSITIVE_INFINITY
+        }
+
+        val t = min(tx, ty)
+        if (!t.isFinite() || t <= 0f) return null
+
+        val hitX = originX + dx * t
+        val hitY = originY + dy * t
+        val halfLen = barLength / 2f
+        val halfThick = barThickness / 2f
+
+        return if (tx <= ty) {
+            val side = if (dx < 0f) EdgeSide.LEFT else EdgeSide.RIGHT
+            val clampedY = hitY.coerceIn(boundsTop + halfLen, boundsBottom - halfLen)
+            val cx = if (side == EdgeSide.LEFT) boundsLeft + halfThick else boundsRight - halfThick
+            EdgeIndicatorPlacement(
+                side = side,
+                cx = cx,
+                cy = clampedY,
+                rect = RectF(cx - halfThick, clampedY - halfLen, cx + halfThick, clampedY + halfLen)
+            )
+        } else {
+            val side = if (dy < 0f) EdgeSide.TOP else EdgeSide.BOTTOM
+            val clampedX = hitX.coerceIn(boundsLeft + halfLen, boundsRight - halfLen)
+            val cy = if (side == EdgeSide.TOP) boundsTop + halfThick else boundsBottom - halfThick
+            EdgeIndicatorPlacement(
+                side = side,
+                cx = clampedX,
+                cy = cy,
+                rect = RectF(clampedX - halfLen, cy - halfThick, clampedX + halfLen, cy + halfThick)
+            )
+        }
+    }
+
+    /**
+     * Renders a compact glowing colored pill on the screen border indicating an off-screen peer.
+     */
+    fun drawOffscreenPeerEdgeIndicator(
+        canvas: Canvas,
+        placement: EdgeIndicatorPlacement,
+        color: Int,
+        isTalking: Boolean,
+        pulsePhase: Float,
+        cornerRadius: Float
+    ) {
+        val activeColor = if (isTalking) Color.parseColor("#FE5F55") else color
+        val pulseAlpha = if (isTalking) (160 + (sin(pulsePhase.toDouble()) * 85).toInt()).coerceIn(90, 255) else 245
+
+        val glowRect = RectF(
+            placement.rect.left - 3f,
+            placement.rect.top - 3f,
+            placement.rect.right + 3f,
+            placement.rect.bottom + 3f
+        )
+        fillPaint.color = Color.argb(if (isTalking) 110 else 65, Color.red(activeColor), Color.green(activeColor), Color.blue(activeColor))
+        canvas.drawRoundRect(glowRect, cornerRadius + 3f, cornerRadius + 3f, fillPaint)
+
+        strokePaint.color = Color.parseColor("#CC111317")
+        strokePaint.strokeWidth = 2.5f
+        canvas.drawRoundRect(placement.rect, cornerRadius, cornerRadius, strokePaint)
+
+        fillPaint.color = Color.argb(pulseAlpha, Color.red(activeColor), Color.green(activeColor), Color.blue(activeColor))
+        canvas.drawRoundRect(placement.rect, cornerRadius, cornerRadius, fillPaint)
     }
 }
