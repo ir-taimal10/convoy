@@ -360,8 +360,10 @@ class CarSurfaceRenderer(
     }
 
     private fun drawHudOverlay(canvas: Canvas, peers: List<ConvoyPeer>) {
-        val overlayLeft = 32f
-        val overlayTop = 32f
+        val safeLeft = (visibleArea?.left?.toFloat() ?: 0f) + 24f
+        val safeTop = maxOf(32f, (visibleArea?.top?.toFloat() ?: 0f) + 12f)
+        val overlayLeft = safeLeft
+        val overlayTop = safeTop
         val overlayW = 280f
         val overlayH = 76f
 

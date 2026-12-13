@@ -54,6 +54,16 @@ android {
         viewBinding = true
         buildConfig = true
     }
+    flavorDimensions += "formFactor"
+    productFlavors {
+        create("mobile") {
+            dimension = "formFactor"
+        }
+        create("automotive") {
+            dimension = "formFactor"
+            minSdk = 29
+        }
+    }
 }
 
 dependencies {
@@ -64,9 +74,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.location)
 
-    // Android for Cars App Library (Official Android Auto API)
+    // Android for Cars App Library (Official Android Auto & Automotive OS APIs)
     implementation(libs.androidx.car.app)
-    implementation(libs.androidx.car.app.projected)
+    "mobileImplementation"(libs.androidx.car.app.projected)
+    "automotiveImplementation"(libs.androidx.car.app.automotive)
 
     // Real-Time Multi-User WebSockets & Networking
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

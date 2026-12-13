@@ -10,6 +10,7 @@ export class CentralAccountsPanel {
         this.showToast = showToast;
         this.isOpen = false;
         this.activeTab = 'fleet';
+        this.detailFromFleet = false;
         this.fleet = [];
         this.trips = [];
         this.selectedChartDriverId = '';
@@ -26,6 +27,7 @@ export class CentralAccountsPanel {
     init() {
         this.panelEl = document.getElementById('accounts-panel');
         this.btnToggle = document.getElementById('btn-accounts');
+        this.btnBack = document.getElementById('accounts-back');
         this.btnClose = document.getElementById('accounts-close');
         this.btnRefresh = document.getElementById('accounts-refresh');
 
@@ -38,12 +40,22 @@ export class CentralAccountsPanel {
         );
 
         this.btnToggle.addEventListener('click', () => this.toggle());
-        this.btnClose?.addEventListener('click', () => this.close());
+        this.btnBack?.addEventListener('click', () => this.backToFleetList());
+        this.btnClose?.addEventListener('click', () => this.handleCloseClick());
         this.btnRefresh?.addEventListener('click', () => this.refreshAll());
 
-        document.getElementById('tab-btn-fleet')?.addEventListener('click', () => this.switchTab('fleet'));
-        document.getElementById('tab-btn-analytics')?.addEventListener('click', () => this.switchTab('analytics'));
-        document.getElementById('tab-btn-movements')?.addEventListener('click', () => this.switchTab('movements'));
+        document.getElementById('tab-btn-fleet')?.addEventListener('click', () => {
+            this.detailFromFleet = false;
+            this.switchTab('fleet');
+        });
+        document.getElementById('tab-btn-analytics')?.addEventListener('click', () => {
+            this.detailFromFleet = false;
+            this.switchTab('analytics');
+        });
+        document.getElementById('tab-btn-movements')?.addEventListener('click', () => {
+            this.detailFromFleet = false;
+            this.switchTab('movements');
+        });
 
         document.getElementById('filter-driver')?.addEventListener('change', (e) => {
             this.filters.driverId = e.target.value;
@@ -68,6 +80,22 @@ export class CentralAccountsPanel {
         document.getElementById('btn-new-trip-global')?.addEventListener('click', () => this.openTripModal());
         document.getElementById('action-modal-close')?.addEventListener('click', () => this.closeActionModal());
         document.getElementById('receipt-modal-close')?.addEventListener('click', () => this.closeReceiptModal());
+        document.getElementById('action-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'action-modal') this.closeActionModal();
+        });
+        document.getElementById('receipt-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'receipt-modal') this.closeReceiptModal();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('receipt-modal')?.classList.contains('visible')) {
+                this.closeReceiptModal();
+            } else if (document.getElementById('action-modal')?.classList.contains('visible')) {
+                this.closeActionModal();
+            } else if (this.isOpen) {
+                this.handleCloseClick();
+            }
+        });
     }
 
     toggle() {
@@ -77,13 +105,35 @@ export class CentralAccountsPanel {
 
     open() {
         this.isOpen = true;
+        this.detailFromFleet = false;
+        this.switchTab('fleet');
         this.panelEl?.classList.add('open');
         this.refreshAll();
     }
 
+    backToFleetList() {
+        this.detailFromFleet = false;
+        this.filters.driverId = '';
+        this.filters.page = 1;
+        this.populateDriverFilter();
+        this.switchTab('fleet');
+    }
+
+    handleCloseClick() {
+        if (this.detailFromFleet && this.activeTab !== 'fleet') {
+            this.backToFleetList();
+            return;
+        }
+        this.close();
+    }
+
     close() {
         this.isOpen = false;
+        this.detailFromFleet = false;
+        this.filters.driverId = '';
+        this.filters.page = 1;
         this.panelEl?.classList.remove('open');
+        this.switchTab('fleet');
     }
 
     switchTab(tab) {
@@ -94,6 +144,16 @@ export class CentralAccountsPanel {
         document.getElementById('tab-fleet')?.classList.toggle('active', tab === 'fleet');
         document.getElementById('tab-analytics')?.classList.toggle('active', tab === 'analytics');
         document.getElementById('tab-movements')?.classList.toggle('active', tab === 'movements');
+
+        if (this.btnBack) {
+            this.btnBack.style.display = tab !== 'fleet' ? 'inline-flex' : 'none';
+        }
+        if (this.btnClose) {
+            this.btnClose.title = (this.detailFromFleet && tab !== 'fleet')
+                ? 'Volver a Flota y cajas'
+                : 'Cerrar al mapa';
+        }
+
         if (tab === 'movements') {
             this.loadMovements();
         } else if (tab === 'analytics') {
@@ -237,10 +297,12 @@ export class CentralAccountsPanel {
                 else if (action === 'trip') this.openTripModal(driverId);
                 else if (action === 'close-trip') this.openCloseTripModal(driver);
                 else if (action === 'charts') {
+                    this.detailFromFleet = true;
                     this.selectedChartDriverId = driverId;
                     this.switchTab('analytics');
                 }
                 else if (action === 'ledger') {
+                    this.detailFromFleet = true;
                     this.filters.driverId = driverId;
                     this.filters.page = 1;
                     this.populateDriverFilter();

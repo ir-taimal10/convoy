@@ -587,6 +587,25 @@ html, body {
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.audio-state.blocked {
+    color: #FECA14;
+    background: rgba(254, 202, 20, 0.12);
+    padding: 4px 12px;
+    border-radius: 14px;
+}
+
+#btn-audio-toggle.needs-unlock {
+    border-color: #FECA14;
+    color: #FECA14;
+}
+
+#btn-audio-toggle.muted {
+    border-color: #FE5F55;
+    color: #FE5F55;
+    opacity: 0.75;
 }
 
 .audio-state.active {
@@ -916,6 +935,23 @@ html, body {
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.accounts-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.back-btn {
+    background: #22262D;
+    border: 1px solid #2E3440;
+    color: #FFFFFF;
+}
+
+.back-btn:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
 }
 
 .accounts-brand-head img {

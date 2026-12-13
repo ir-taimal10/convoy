@@ -1,6 +1,9 @@
-# Convoy Auto - Android Auto Real-Time Map & Ephemeral Push-to-Talk (PTT)
+# Convoy - Radio PTT, Mapa en Ruta y Caja de Tractomulas
 
-**Convoy Auto** es una aplicación nativa para **Android Auto** inspirada en la estética y funcionalidad de Waze y Google Maps, diseñada específicamente para conducir en caravanas o grupos de amigos.
+> [!TIP]
+> **Documentación principal actualizada:** consulta **[specs/README.md](file:///Users/Ivan/DV/android-auto/specs/README.md)** (contexto de negocio e índice maestro) y **[specs/TESTING_AND_OPERATIONS.md](file:///Users/Ivan/DV/android-auto/specs/TESTING_AND_OPERATIONS.md)** (compilación `mobile`/`automotive`, Vite + D3 v7, Android Automotive OS, DHU y Samsung).
+
+**Convoy** es una plataforma para flotas de tractomulas (`Móvil N` ↔ `Central`) compuesta por app móvil Android, proyección vehicular (**Android Auto** y **Android Automotive OS**), servidor Node.js con SQLite (`node:sqlite`) y **Central Web / PWA** construida con **Vite + D3 v7**.
 
 Permite:
 1. **Visualizar a tus amigos en el mapa en tiempo real** en la pantalla del vehículo con un tema automotriz oscuro de alto contraste, conos de orientación, velocímetro y etiquetas de convoy.
