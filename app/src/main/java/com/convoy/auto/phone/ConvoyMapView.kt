@@ -21,9 +21,12 @@ import com.convoy.auto.network.ConvoyPeer
 import com.convoy.auto.network.ConvoyRealtimeHub
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sinh
 
 /**
@@ -37,12 +40,19 @@ class ConvoyMapView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
+    companion object {
+        private const val DEFAULT_PHONE_ZOOM = 18
+    }
+
     private var hub: ConvoyRealtimeHub? = null
     private var pulsePhase = 0f
 
     // Map camera state
-    private var currentZoom = TileManager.DEFAULT_ZOOM
+    private var currentZoom = DEFAULT_PHONE_ZOOM
     private var pinchScale = 1.0f
+    private var mapRotationDeg = 0f
+    private var lastRotationAngleDeg: Float? = null
+    private var isTwoFingerGesture = false
     private var isFollowingUser = true
     private var cameraLat = 3.3655661
     private var cameraLng = -76.5206396
@@ -116,15 +126,16 @@ class ConvoyMapView @JvmOverloads constructor(
                 distanceX: Float,
                 distanceY: Float
             ): Boolean {
-                if (scaleDetector.isInProgress) return false
+                if (scaleDetector.isInProgress || isTwoFingerGesture || e2.pointerCount > 1) return false
                 if (isFollowingUser) {
                     isFollowingUser = false
                     onFollowModeChangedListener?.invoke(false)
                 }
                 val tileManager = ConvoyApp.instance.tileManager
                 val (gx, gy) = tileManager.latLngToPixel(cameraLat, cameraLng, currentZoom)
-                val newGx = gx + (distanceX / pinchScale)
-                val newGy = gy + (distanceY / pinchScale)
+                val (worldDx, worldDy) = screenDeltaToWorld(distanceX, distanceY)
+                val newGx = gx + worldDx
+                val newGy = gy + worldDy
                 val (newLat, newLng) = pixelToLatLng(newGx, newGy, currentZoom)
                 cameraLat = newLat
                 cameraLng = newLng
@@ -146,8 +157,9 @@ class ConvoyMapView @JvmOverloads constructor(
             override fun onLongPress(e: MotionEvent) {
                 val tileManager = ConvoyApp.instance.tileManager
                 val (centerGx, centerGy) = tileManager.latLngToPixel(cameraLat, cameraLng, currentZoom)
-                val targetGx = centerGx + (e.x - width / 2f) / pinchScale
-                val targetGy = centerGy + (e.y - height / 2f) / pinchScale
+                val (worldDx, worldDy) = screenDeltaToWorld(e.x - width / 2f, e.y - height / 2f)
+                val targetGx = centerGx + worldDx
+                val targetGy = centerGy + worldDy
                 val (lat, lng) = pixelToLatLng(targetGx, targetGy, currentZoom)
                 onMapLongPressListener?.invoke(lat, lng)
             }
@@ -164,7 +176,8 @@ class ConvoyMapView @JvmOverloads constructor(
     fun recenterOnUser() {
         isFollowingUser = true
         pinchScale = 1.0f
-        currentZoom = TileManager.DEFAULT_ZOOM
+        mapRotationDeg = 0f
+        currentZoom = DEFAULT_PHONE_ZOOM
         hub?.let {
             cameraLat = it.myLatitude
             cameraLng = it.myLongitude
@@ -173,11 +186,67 @@ class ConvoyMapView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun screenDeltaToWorld(dx: Float, dy: Float): Pair<Double, Double> {
+        val rad = Math.toRadians((-mapRotationDeg).toDouble())
+        val c = cos(rad)
+        val s = sin(rad)
+        val wx = (dx * c - dy * s) / pinchScale
+        val wy = (dx * s + dy * c) / pinchScale
+        return Pair(wx, wy)
+    }
+
+    private fun twoFingerAngleDeg(event: MotionEvent): Float {
+        val dx = (event.getX(1) - event.getX(0)).toDouble()
+        val dy = (event.getY(1) - event.getY(0)).toDouble()
+        return Math.toDegrees(atan2(dy, dx)).toFloat()
+    }
+
+    private fun normalizeDeltaDeg(delta: Float): Float {
+        var d = delta % 360f
+        if (d > 180f) d -= 360f
+        if (d <= -180f) d += 360f
+        return d
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                isTwoFingerGesture = false
+                lastRotationAngleDeg = null
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount >= 2) {
+                    isTwoFingerGesture = true
+                    lastRotationAngleDeg = twoFingerAngleDeg(event)
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2) {
+                    val angleNow = twoFingerAngleDeg(event)
+                    val prev = lastRotationAngleDeg
+                    if (prev != null) {
+                        val delta = normalizeDeltaDeg(angleNow - prev)
+                        mapRotationDeg = ((mapRotationDeg + delta) % 360f + 360f) % 360f
+                        invalidate()
+                    }
+                    lastRotationAngleDeg = angleNow
+                }
+            }
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (event.pointerCount <= 2) {
+                    lastRotationAngleDeg = null
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                lastRotationAngleDeg = null
+                isTwoFingerGesture = false
+            }
+        }
+
         val scaleHandled = scaleDetector.onTouchEvent(event)
         val gestureHandled = gestureDetector.onTouchEvent(event)
-        return scaleHandled || gestureHandled || super.onTouchEvent(event)
+        return scaleHandled || gestureHandled || isTwoFingerGesture || super.onTouchEvent(event)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -197,12 +266,12 @@ class ConvoyMapView @JvmOverloads constructor(
         val tileManager = ConvoyApp.instance.tileManager
         val (centerGx, centerGy) = tileManager.latLngToPixel(cameraLat, cameraLng, currentZoom)
 
-        val halfW = cx / pinchScale
-        val halfH = cy / pinchScale
-        val minGx = centerGx - halfW
-        val minGy = centerGy - halfH
-        val maxGx = centerGx + halfW
-        val maxGy = centerGy + halfH
+        // Cover rotated viewport diagonal so corner tiles never clip out
+        val halfSpan = (hypot(cx.toDouble(), cy.toDouble()) / pinchScale)
+        val minGx = centerGx - halfSpan
+        val minGy = centerGy - halfSpan
+        val maxGx = centerGx + halfSpan
+        val maxGy = centerGy + halfSpan
 
         val tileSize = TileManager.TILE_SIZE
         val minTx = floor(minGx / tileSize).toInt()
@@ -212,9 +281,10 @@ class ConvoyMapView @JvmOverloads constructor(
 
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        // 1. Draw Real World City Map Tiles with smooth pinch zoom
+        // 1. Draw Real World City Map Tiles with pinch zoom & two-finger rotation
         canvas.save()
         canvas.translate(cx, cy)
+        canvas.rotate(mapRotationDeg)
         canvas.scale(pinchScale, pinchScale)
         canvas.translate(-cx, -cy)
 
@@ -248,10 +318,16 @@ class ConvoyMapView @JvmOverloads constructor(
         }
         canvas.restore()
 
+        val rotRad = Math.toRadians(mapRotationDeg.toDouble())
+        val rotCos = cos(rotRad).toFloat()
+        val rotSin = sin(rotRad).toFloat()
+
         fun geoToScreen(lat: Double, lng: Double): Pair<Float, Float> {
             val (gx, gy) = tileManager.latLngToPixel(lat, lng, currentZoom)
-            val sx = cx + ((gx - centerGx) * pinchScale).toFloat()
-            val sy = cy + ((gy - centerGy) * pinchScale).toFloat()
+            val dx = ((gx - centerGx) * pinchScale).toFloat()
+            val dy = ((gy - centerGy) * pinchScale).toFloat()
+            val sx = cx + dx * rotCos - dy * rotSin
+            val sy = cy + dx * rotSin + dy * rotCos
             return Pair(sx, sy)
         }
 
@@ -289,7 +365,7 @@ class ConvoyMapView @JvmOverloads constructor(
             canvas = canvas,
             cx = userSx,
             cy = userSy,
-            bearing = h.myBearing,
+            bearing = h.myBearing + mapRotationDeg,
             avatar = VehicleAvatar.fromId(h.myAvatarId),
             isTalking = h.isMyMicActive,
             pulsePhase = pulsePhase,
@@ -305,7 +381,7 @@ class ConvoyMapView @JvmOverloads constructor(
             canvas = canvas,
             cx = px,
             cy = py,
-            bearing = peer.bearing,
+            bearing = peer.bearing + mapRotationDeg,
             avatar = VehicleAvatar.fromId(peer.avatarId),
             isTalking = peer.isTalking,
             pulsePhase = pulsePhase,
