@@ -1,7 +1,7 @@
 # Convoy - Radio PTT, Mapa en Ruta y Caja de Tractomulas
 
 > [!TIP]
-> **Documentación principal actualizada:** consulta **[specs/README.md](file:///Users/Ivan/DV/android-auto/specs/README.md)** (contexto de negocio e índice maestro) y **[specs/TESTING_AND_OPERATIONS.md](file:///Users/Ivan/DV/android-auto/specs/TESTING_AND_OPERATIONS.md)** (compilación `mobile`/`automotive`, Vite + D3 v7, Android Automotive OS, DHU y Samsung).
+> **Documentación principal actualizada:** consulta **[docs/specs/README.md](docs/specs/README.md)** (contexto de negocio e índice maestro) y **[docs/specs/TESTING_AND_OPERATIONS.md](docs/specs/TESTING_AND_OPERATIONS.md)** (compilación `mobile`/`automotive`, Vite + D3 v7, Android Automotive OS, DHU y Samsung).
 
 **Convoy** es una plataforma para flotas de tractomulas (`Móvil N` ↔ `Central`) compuesta por app móvil Android, proyección vehicular (**Android Auto** y **Android Automotive OS**), servidor Node.js con SQLite (`node:sqlite`) y **Central Web / PWA** construida con **Vite + D3 v7**.
 
@@ -33,44 +33,30 @@ La aplicación está construida sobre la biblioteca oficial **Android for Cars A
 ## 📁 Estructura del Proyecto
 
 ```
-android-auto/
-├── app/
-│   ├── build.gradle.kts                      # Configuración de compilación y dependencias Car App
-│   ├── proguard-rules.pro                   # Reglas ProGuard para Android Auto
-│   └── src/main/
-│       ├── AndroidManifest.xml              # Declaración de CarAppService, metadatos y permisos
-│       ├── java/com/convoy/auto/
-│       │   ├── ConvoyApp.kt                 # Clase Application (Singletons de Hub y Audio)
-│       │   ├── car/
-│       │   │   ├── ConvoyCarAppService.kt   # Servicio principal para Android Auto
-│       │   │   ├── ConvoySession.kt         # Sesión automotriz
-│       │   │   └── screens/
-│       │   │       ├── CarMapScreen.kt      # Mapa principal + ActionStrip/MapActionStrip (solo íconos)
-│       │   │       ├── ConvoyMenuScreen.kt  # Menú vehicular (perfil/caja, salas, amigos, sitios, audio)
-│       │   │       ├── CarPlacesScreen.kt   # Sitios globales cercanos en ruta
-│       │   │       ├── CarRoomsScreen.kt    # Selector rápido de sala de radio
-│       │   │       └── PeersListScreen.kt   # Lista de amigos conectados en el convoy
-│       │   ├── map/
-│       │   │   ├── CarSurfaceRenderer.kt    # Renderizado en SurfaceCallback del auto
-│       │   │   └── MapModels.kt             # Modelos de coordenadas y vías
-│       │   ├── ptt/
-│       │   │   ├── PttAudioManager.kt       # Grabación, Audio Focus del auto y reproducción
-│       │   │   ├── PttAudioPacket.kt        # Modelo de paquete de audio efímero
-│       │   │   └── SoundEffects.kt          # Síntesis procedural de pitidos Roger Beep
-│       │   ├── network/
-│       │   │   ├── ConvoyPeer.kt            # Modelo de usuario amigo en ruta
-│       │   │   └── ConvoyRealtimeHub.kt     # HUB de telemetría y difusión de audio
-│       │   └── phone/
-│       │       └── MainActivity.kt          # App complementaria para la pantalla del móvil
-│       └── res/
-│           ├── drawable/                    # Vectores (micrófonos, auto convoy, etc.)
-│           ├── layout/activity_main.xml     # Diseño moderno para la pantalla del teléfono
-│           ├── values/                      # Strings, paleta de colores Waze dark y temas
-│           └── xml/automotive_app_desc.xml  # Descriptor XML requerido por Google Automotive
-├── gradle/
-│   └── libs.versions.toml                   # Catálogo de versiones de Gradle
-├── build.gradle.kts                         # Build script raíz
-├── settings.gradle.kts                      # Configuración de módulos
+convoy/
+├── mobile-app/                                  # App Android y Android Auto / AAOS
+│   ├── app/
+│   │   ├── build.gradle.kts                     # Configuración de compilación y dependencias Car App
+│   │   ├── proguard-rules.pro                   # Reglas ProGuard para Android Auto
+│   │   └── src/main/
+│   │       ├── AndroidManifest.xml              # Declaración de CarAppService, metadatos y permisos
+│   │       ├── java/com/convoy/auto/
+│   │       │   ├── ConvoyApp.kt                 # Clase Application (Singletons de Hub y Audio)
+│   │       │   ├── car/                         # ConvoyCarAppService, ConvoySession y screens Car App
+│   │       │   ├── map/                         # CarSurfaceRenderer, ConvoyMapView, TileManager, LocationTracker
+│   │       │   ├── ptt/                         # PttAudioManager, PttAudioPacket, SoundEffects
+│   │       │   ├── network/                     # ConvoyPeer, ConvoyRealtimeHub, ConvoyWebSocketClient
+│   │       │   ├── cash/                        # ConvoyLocalLedger, ConvoyCashClient, WazeSheetHelper
+│   │       │   └── phone/                       # MainActivity
+│   │       └── res/                             # Drawables, layouts, values, xml
+│   ├── gradle/libs.versions.toml                # Catálogo de versiones de Gradle
+│   ├── build.gradle.kts                         # Build script Gradle
+│   ├── settings.gradle.kts                      # Configuración de módulos
+│   ├── run-dhu.sh                               # Lanzador DHU para Android Auto en macOS
+│   └── scripts/read_route_logs.sh               # Lector de logs diagnósticos de ruta
+├── central-web/                                 # Frontend PWA / Central Web (Vite 6 + D3 v7)
+├── service-api/                                 # Servidor Node.js (:8090, WebSocket, SQLite, APK)
+├── docs/                                        # Documentación técnica y especificaciones (docs/specs/)
 └── README.md
 ```
 
@@ -79,7 +65,7 @@ android-auto/
 ## 🚀 Cómo abrir y compilar en Android Studio
 
 1. Abre **Android Studio** (versión Hedgehog, Iguana, Jellyfish o posterior).
-2. Selecciona **File > Open...** y elige la carpeta `/Users/Ivan/DV/android-auto`.
+2. Selecciona **File > Open...** y elige la carpeta `mobile-app/` dentro del repositorio.
 3. Espera a que Gradle sincronice las dependencias del catálogo `libs.versions.toml`.
 4. Conecta tu teléfono Android o inicia un emulador.
 5. Presiona **Run ▶** para instalar la app en el dispositivo.
@@ -96,10 +82,10 @@ Google ofrece el **Desktop Head Unit (DHU)**, un simulador oficial que emula la 
 
 ### 2. Conectar por USB directo (`-u`, recomendado) o por ADB (`tcp:5277`)
 
-#### Opción A: Script automático en macOS (`./run-dhu.sh`)
+#### Opción A: Script automático en macOS (`mobile-app/run-dhu.sh`)
 Conecta tu teléfono por USB (pantalla desbloqueada) y ejecuta:
 ```bash
-./run-dhu.sh
+cd mobile-app && ./run-dhu.sh
 ```
 - Si detecta tu teléfono en `adb devices`, usa modo **ADB (`tcp:5277`)**.
 - Si no hay teléfono en ADB, usa modo **USB directo (`-u` / AOAPv2)** sin requerir depuración USB ni iniciar manualmente el servidor en el teléfono.

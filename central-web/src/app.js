@@ -457,9 +457,9 @@ class ConvoyApp {
                 if (latest?.available) {
                     window.location.assign(getApiUrl(latest.downloadUrl || SERVER_CONFIG.apkDownloadPath));
                 } else if (latest?.serverOutdated) {
-                    this.showToast('⚠️ Reinicia el servidor Node (node server/server.js) para activar la descarga del APK');
+                    this.showToast('⚠️ Reinicia el servidor Node (node service-api/server.js) para activar la descarga del APK');
                 } else {
-                    this.showToast('⚠️ APK no disponible aún. Compila con ./gradlew assembleMobileDebug');
+                    this.showToast('⚠️ APK no disponible aún. Compila con cd mobile-app && ./gradlew assembleMobileDebug');
                 }
             });
         }
