@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
     root: '.',
     publicDir: 'static',
     build: {
-      outDir: '../server/public',
+      outDir: '../service-api/public',
       emptyOutDir: true,
       sourcemap: false
     },
