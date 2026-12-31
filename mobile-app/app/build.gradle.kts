@@ -37,14 +37,14 @@ val hasReleaseSigning = keystoreProps.getProperty("storeFile")?.isNotBlank() == 
 
 android {
     namespace = "com.convoy.auto"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.my.convoy.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
         buildConfigField("boolean", "ENABLE_ALWAYS_TRACK", enableAlwaysTrack.toString())
 

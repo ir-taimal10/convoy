@@ -52,7 +52,7 @@ Para que **Convoy** aparezca siempre en el lanzador de Android Auto en cualquier
 
 ### Parte 1 — En el proyecto (Mac / Gradle)
 
-- [ ] **1. Generar tu llave privada de firma (`.jks`)** (solo se hace una vez, **fuera del repo**):
+- [x] **1. Generar tu llave privada de firma (`.jks`)** (solo se hace una vez, **fuera del repo**):
   ```bash
   mkdir -p ~/.android/keystores
   keytool -genkey -v \
@@ -62,20 +62,20 @@ Para que **Convoy** aparezca siempre en el lanzador de Android Auto en cualquier
   ```
   > Guarda bien el keystore y las contraseñas; si los pierdes y no tienes *Play App Signing* activo, no podrás actualizar la app.
 
-- [ ] **2. Proteger credenciales y configurar firma `release` en Gradle:**
+- [x] **2. Proteger credenciales y configurar firma `release` en Gradle:**
   - [x] Agregar `*.jks`, `*.keystore` y `keystore.properties` a [`.gitignore`](../../.gitignore) para impedir cualquier commit accidental de llaves.
-  - [ ] Crear `keystore.properties` en `mobile-app/keystore.properties` (**sin subirlo a Git**) con la ruta, alias y contraseñas:
+  - [x] Crear `keystore.properties` en `mobile-app/keystore.properties` (**sin subirlo a Git**) con la ruta, alias y contraseñas:
     ```properties
     storeFile=/Users/<tu-usuario>/.android/keystores/convoy-release.jks
     keyAlias=convoy-upload
     storePassword=TU_STORE_PASSWORD
     keyPassword=TU_KEY_PASSWORD
     ```
-  - [ ] Configurar `signingConfigs.create("release")` en [`mobile-app/app/build.gradle.kts`](../../mobile-app/app/build.gradle.kts) para que `buildTypes.release` lo use automáticamente (leyendo `keystore.properties` solo si existe, manteniendo compilación `debug` sin fricción).
+  - [x] Configurar `signingConfigs.create("release")` en [`mobile-app/app/build.gradle.kts`](../../mobile-app/app/build.gradle.kts) para que `buildTypes.release` lo use automáticamente (leyendo `keystore.properties` solo si existe, manteniendo compilación `debug` sin fricción).
   - [ ] Validar reglas R8/ProGuard en [`proguard-rules.pro`](../../mobile-app/app/proguard-rules.pro) si se habilita `isMinifyEnabled = true` (`@Keep` / `-keep` para `ConvoyCarAppService`, `ConvoySession`, modelos Car App Library, `OkHttp` y `ConvoyWebSocketClient`).
-  - [ ] Ir subiendo `versionCode` (`1` → `2`, `3`...) y `versionName` en cada entrega.
+  - [x] Ir subiendo `versionCode` (`1` → `2`, `3`...) y `versionName` en cada entrega (`2` / `1.0.1`, `targetSdk = 36`).
 
-- [ ] **3. Compilar los dos artefactos (dentro de `mobile-app/`):**
+- [x] **3. Compilar los dos artefactos (dentro de `mobile-app/`):**
   - **Para Google Play Console (obligatorio `.aab`, no `.apk`):**
     ```bash
     cd mobile-app && ./gradlew bundleMobileRelease
@@ -92,28 +92,24 @@ Para que **Convoy** aparezca siempre en el lanzador de Android Auto en cualquier
 
 ### Parte 2 — En Google Play Console (tu cuenta de desarrollador)
 
-- [ ] **1. Requisitos previos de cuenta:**
+- [x] **1. Requisitos previos de cuenta:**
   - Cuenta de Google Play Console (registro único de US\$25).
   - Si es cuenta personal creada recientemente, Google exige verificación de identidad (cédula/documento y dirección); para **Prueba interna** (*Internal Testing*) no necesitas los 12–20 testers de 14 días que pide producción, pero sí tener la cuenta verificada.
 
-- [ ] **2. Usar la ficha `Convoy` (`com.my.convoy.app`) en Play Console:**
+- [x] **2. Usar la ficha `Convoy` (`com.my.convoy.app`) en Play Console:**
   - El `applicationId` debe ser exactamente `com.my.convoy.app` (para que coincida con [`mobile-app/app/build.gradle.kts`](../../mobile-app/app/build.gradle.kts) y con la app `4976409917881588116`).
   - Habilitar **Play App Signing** (recomendado por Google; tu `.jks` pasa a ser la *upload key*).
 
-- [ ] **3. Completar declaraciones obligatorias (en Panel / Contenido de la app):**
-  - **Política de privacidad:** URL pública sencilla indicando uso de ubicación GPS para mapa de flota, micrófono para radio PTT efímera sin almacenamiento y cámara/fotos para facturas.
-  - **Seguridad de los datos (*Data safety*).**
-  - **Acceso a la app:** explicar cómo entrar con placa/PIN de prueba si la revisión lo requiere.
-  - **Factor de forma Android Auto** (*Configuración avanzada → Factores de forma → Android Auto*):
-    - Verificar [`automotive_app_desc.xml`](../../mobile-app/app/src/main/res/xml/automotive_app_desc.xml) (`<uses name="template" />`) para categoría `NAVIGATION`.
-    - Aceptar términos de Android Auto y subir capturas de pantalla del DHU / emulador mostrando **Convoy** funcionando en pantalla vehicular (mapa, PTT, listas de máx. 6 ítems) cumpliendo las [guías de diseño de Car App](https://developer.android.com/training/cars/design).
-    - **Importante:** Google revisa específicamente que una app `NAVIGATION` cumpla las reglas de distracción al volante antes de permitir que Play Store la proyecte en carros reales.
+- [x] **3. Completar declaraciones obligatorias (en Panel / Contenido de la app):**
+  - **Política de privacidad:** URL pública (`/privacy.html`) indicando uso de ubicación GPS para mapa de flota, micrófono para radio PTT efímera sin almacenamiento y cámara/fotos para facturas.
+  - **Seguridad de los datos (*Data safety*):** completado (`10/10` declaraciones en Contenido de la aplicación).
+  - **Acceso a la app:** acceso directo sin muro de login (`No`).
+  - **Factor de forma Android Auto** (*Configuración avanzada → Factores de forma → Android Auto*): **`Activo`** al subir el `.aab` (`navigation` + `automotive_app_desc.xml`).
 
-- [ ] **4. Subir a Prueba Interna (*Internal Testing*):**
-  - Ir a **Pruebas → Prueba interna → Crear nueva versión**.
-  - Subir `mobile-app/app/build/outputs/bundle/mobileRelease/app-mobile-release.aab`.
-  - En **Testers**, crear una lista con tu correo Gmail (el mismo de Play Store en tu Samsung `R5CWA02K2HY`) y los correos de los conductores.
-  - Copiar el enlace de invitación de Prueba Interna, abrirlo en el Samsung, aceptar ser tester, **desinstalar la versión `debug` actual** e instalar **Convoy** desde Google Play Store (verificar con `adb shell pm list packages -i com.my.convoy.app` que quede con `installer=com.android.vending`).
+- [x] **4. Subir a Prueba Interna (*Internal Testing*):**
+  - Subido `app-mobile-release.aab` (`2 (1.0.1)`, `targetSdk = 36`), publicada versión en **Prueba interna** (`Activo / Disponible para testers internos`) y creada lista **`Testers internos Convoy`** (4 testers).
+  - Enlace de invitación activo: `https://play.google.com/apps/internaltest/4700428751264752299`.
+  - Procedimiento completo para futuras versiones documentado en [`RELEASE_AND_PLAY_STORE_GUIDE.md`](RELEASE_AND_PLAY_STORE_GUIDE.md).
 
 ### Fase 4 — Validación en Vehículo Real y Cierre
 - [ ] Conectar el Samsung al carro **sin** depender de *Apps de desarrolladores no verificados* ni servidor DHU.

@@ -40,7 +40,8 @@ Este directorio es la **fuente de verdad** de **Convoy** (app móvil Android par
 | **3** | **[UI_CONVENTIONS.md](UI_CONVENTIONS.md)** | Reglas obligatorias de hojas (`WazeSheetHelper`: 100% ancho, `0dp` arriba, `24dp` bordes, `ScrollView`), nombre **`Convoy`**, copy corto y paridad visual de Central Web. | Vigente |
 | **4** | **[TESTING_AND_OPERATIONS.md](TESTING_AND_OPERATIONS.md)** | Guía operativa paso a paso: compilación de flavors, pruebas en Android Automotive OS (`convoy_automotive_api34`), DHU (`desktop-head-unit`), Samsung real (`SM-S916B`), PTT con pantalla bloqueada y servidor/Vite. | Vigente |
 | **5** | **[ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md](ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md)** | Diagnóstico con logs reales de vehículo (`SM-S916B`, AA `18.1`), correcciones de ciclo de vida y plan definitivo de firma `release` + Google Play Prueba Interna. | Vigente |
-| **6** | **[ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md](ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md)** | Expansión contable y de flota (cuentas duales `OWNER_A`/`OWNER_B`, DIAN vs flujo bancario, manifiestos con retenciones, vencimientos/mantenimiento, OCR de cuentas, transportadoras y obligaciones) y esquema de `<AÑO> GASTOS.xlsx` y `<AÑO> <PLACA>.xlsx`. | Vigente (Fase 3) |
+| **6** | **[RELEASE_AND_PLAY_STORE_GUIDE.md](RELEASE_AND_PLAY_STORE_GUIDE.md)** | Guía numerada paso a paso para versionar, nombrar, compilar `.aab`/`.apk` firmados (`targetSdk 36`) y publicar nuevas versiones en Play Console (Prueba interna, cerrada y Producción). | Vigente |
+| **7** | **[ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md](ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md)** | Expansión contable y de flota (cuentas duales `OWNER_A`/`OWNER_B`, DIAN vs flujo bancario, manifiestos con retenciones, vencimientos/mantenimiento, OCR de cuentas, transportadoras y obligaciones) y esquema de `<AÑO> GASTOS.xlsx` y `<AÑO> <PLACA>.xlsx`. | Vigente (Fase 3) |
 
 ---
 
