@@ -97,6 +97,7 @@ cd mobile-app && ./gradlew installMobileDebug
 ## 5. Documentación detallada (`docs/specs/`)
 - Índice maestro: [`docs/specs/README.md`](docs/specs/README.md)
 - Reglas de negocio y modelo contable: [`docs/specs/PRODUCT_SPECIFICATION.md`](docs/specs/PRODUCT_SPECIFICATION.md)
+- Requerimientos contables y de flota (DIAN dual, manifiestos, mantenimiento, OCR y hojas de cálculo): [`docs/specs/ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md`](docs/specs/ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md)
 - Convenciones estrictas de UI y Android/Central: [`docs/specs/UI_CONVENTIONS.md`](docs/specs/UI_CONVENTIONS.md)
 - Identidad visual Waze Dark y gráficas D3 v7: [`docs/specs/WAZE_VISUAL_IDENTITY.md`](docs/specs/WAZE_VISUAL_IDENTITY.md)
 - Guía operativa, emuladores, DHU y diagnóstico: [`docs/specs/TESTING_AND_OPERATIONS.md`](docs/specs/TESTING_AND_OPERATIONS.md)
