@@ -27,7 +27,7 @@ Este directorio es la **fuente de verdad** de **Convoy** (app móvil Android par
 | :--- | :--- | :--- |
 | **Central Web (Frontend)** | `central-web/` | **Vite + D3 v7**. Editar aquí (`src/`, `index.html`, `static/`). URLs desacopladas en `src/config.js` y enlace **"Descargar la app Convoy"**. Compilar con `cd central-web && npm run build`, que limpia (`emptyOutDir: true`) y genera `service-api/public/`. **Nunca editar `service-api/public/` a mano.** |
 | **Servidor Relay + API** | `service-api/` | Node.js CommonJS (`node:sqlite` en `service-api/data/convoy.db`, recibos en `service-api/data/receipts/`, lugares en `service-api/data/places.json`, APK móvil en `service-api/assets/convoy.apk`). Puerto `8090` (`ws://190.66.84.199:8090` vía DMZ). |
-| **App Android / Auto** | `mobile-app/` | Proyecto Gradle Kotlin (`mobile-app/app/`, `applicationId = "com.convoy.radio"`). Flavors `mobile` (teléfono + Android Auto proyectado; copia automáticamente su APK a `service-api/assets/convoy.apk`) y `automotive` (consola nativa Android Automotive OS). |
+| **App Android / Auto** | `mobile-app/` | Proyecto Gradle Kotlin (`mobile-app/app/`, `applicationId = "com.my.convoy.app"`). Flavors `mobile` (teléfono + Android Auto proyectado; copia automáticamente su APK a `service-api/assets/convoy.apk`) y `automotive` (consola nativa Android Automotive OS). |
 
 ---
 
@@ -40,6 +40,8 @@ Este directorio es la **fuente de verdad** de **Convoy** (app móvil Android par
 | **3** | **[UI_CONVENTIONS.md](UI_CONVENTIONS.md)** | Reglas obligatorias de hojas (`WazeSheetHelper`: 100% ancho, `0dp` arriba, `24dp` bordes, `ScrollView`), nombre **`Convoy`**, copy corto y paridad visual de Central Web. | Vigente |
 | **4** | **[TESTING_AND_OPERATIONS.md](TESTING_AND_OPERATIONS.md)** | Guía operativa paso a paso: compilación de flavors, pruebas en Android Automotive OS (`convoy_automotive_api34`), DHU (`desktop-head-unit`), Samsung real (`SM-S916B`), PTT con pantalla bloqueada y servidor/Vite. | Vigente |
 | **5** | **[ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md](ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md)** | Diagnóstico con logs reales de vehículo (`SM-S916B`, AA `18.1`), correcciones de ciclo de vida y plan definitivo de firma `release` + Google Play Prueba Interna. | Vigente |
+| **6** | **[RELEASE_AND_PLAY_STORE_GUIDE.md](RELEASE_AND_PLAY_STORE_GUIDE.md)** | Guía numerada paso a paso para versionar, nombrar, compilar `.aab`/`.apk` firmados (`targetSdk 36`) y publicar nuevas versiones en Play Console (Prueba interna, cerrada y Producción). | Vigente |
+| **7** | **[ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md](ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md)** | Expansión contable y de flota (cuentas duales `OWNER_A`/`OWNER_B`, DIAN vs flujo bancario, manifiestos con retenciones, vencimientos/mantenimiento, OCR de cuentas, transportadoras y obligaciones) y esquema de `<AÑO> GASTOS.xlsx` y `<AÑO> <PLACA>.xlsx`. | Vigente (Fase 3) |
 
 ---
 

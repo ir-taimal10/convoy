@@ -31,8 +31,8 @@ class ConvoyForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "convoy_driving_channel"
         const val NOTIFICATION_ID = 7701
-        private const val ACTION_START = "com.convoy.radio.action.START_FOREGROUND"
-        private const val ACTION_STOP = "com.convoy.radio.action.STOP_FOREGROUND"
+        private const val ACTION_START = "com.my.convoy.app.action.START_FOREGROUND"
+        private const val ACTION_STOP = "com.my.convoy.app.action.STOP_FOREGROUND"
 
         fun start(context: Context) {
             try {

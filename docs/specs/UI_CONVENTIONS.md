@@ -9,7 +9,7 @@ Este documento define las **reglas obligatorias de interfaz, alineación, textos
 | Atributo | Valor Oficial | Nota |
 | :--- | :--- | :--- |
 | **Nombre visible (`app_name`, `car_app_name`)** | **`Convoy`** | Nunca usar *Convoy Radio* ni *Convoy Auto* en textos visibles o lanzadores. |
-| **Identificador técnico (`applicationId`)** | `com.convoy.radio` | Evita colisión/bloqueo en caché de Android Auto con el antiguo `com.convoy.auto`. |
+| **Identificador técnico (`applicationId`)** | `com.my.convoy.app` | Coincide con la ficha registrada en Google Play Console (`4976409917881588116`) y evita colisión con el antiguo `com.convoy.auto`. |
 | **Flavors Gradle (`formFactor`)** | `mobile` \| `automotive` | `mobile`: celular + Android Auto (`app-projected`). `automotive`: consola Android Automotive OS (`app-automotive` + `CarAppActivity`). |
 
 ---

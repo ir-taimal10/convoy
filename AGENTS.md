@@ -21,7 +21,7 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`docs/specs/
 
 | Ruta | Responsabilidad | Nota crítica |
 | :--- | :--- | :--- |
-| `mobile-app/` | Proyecto Gradle Android (`app/`, `gradle/`, `gradlew`, `run-dhu.sh`, `scripts/`) | `com.convoy.radio`, namespace `com.convoy.auto`. Dos flavors: `mobile` (minSdk 26, AA proyectado) y `automotive` (minSdk 29, AAOS). |
+| `mobile-app/` | Proyecto Gradle Android (`app/`, `gradle/`, `gradlew`, `run-dhu.sh`, `scripts/`) | `com.my.convoy.app`, namespace `com.convoy.auto`. Dos flavors: `mobile` (minSdk 26, AA proyectado) y `automotive` (minSdk 29, AAOS). |
 | `service-api/` | Backend Node.js (CommonJS, puerto `8090`) | Usa `node:sqlite` nativo (Node 24) en `service-api/data/convoy.db` + `service-api/data/receipts/` y expone el APK móvil desde `service-api/assets/`. |
 | `central-web/` | **Fuente real** de Central Web (Vite 6 + D3 v7) | Compila hacia `service-api/public/` con `emptyOutDir: true`. URLs centralizadas en `src/config.js`. |
 | `service-api/public/` | **Artefacto compilado** servido por Express/Node | **PROHIBIDO editar directamente**; cualquier cambio se sobrescribe en el build. |
@@ -35,7 +35,7 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`docs/specs/
 ## 3. Reglas técnicas e invariantes no obvios
 
 ### Android (`mobile-app/`)
-1. **Branding:** Nombre visible obligatorio **`Convoy`**; `applicationId = "com.convoy.radio"`.
+1. **Branding:** Nombre visible obligatorio **`Convoy`**; `applicationId = "com.my.convoy.app"`.
 2. **Menús y submenús del teléfono:** Todo diálogo o menú debe abrirse con `WazeSheetHelper.show(...)`: **100% de ancho**, alineado arriba (`0dp`), esquinas superiores redondeadas `24dp`, cabecera `[←] Título [✕]` y `ScrollView` interno para soportar modo horizontal (*landscape*). Textos breves en español.
 3. **Interfaz Kotlin:** Mantener `freeCompilerArgs += listOf("-Xjvm-default=all")` en `mobile-app/app/build.gradle.kts` para evitar `AbstractMethodError` en `HubListener`.
 4. **Segundo plano y mapa:** `ConvoyForegroundService` sostiene `PARTIAL_WAKE_LOCK`, `WifiLock` y tipo dinámico (`MEDIA_PLAYBACK` + `LOCATION` + `MICROPHONE`) para recibir PTT con pantalla bloqueada u otras apps en primer plano. `ConvoyMapView` conserva rotación con dos dedos, ciclo de zoom en 3 niveles (`Local` → `Ciudad` → `País` anticipando el siguiente modo), indicadores de borde por color de avatar para móviles fuera de rango y caché persistente en disco (`filesDir/map_tiles_osm` en `RGB_565` con fallback de tiles padre en `TileManager`).
@@ -97,6 +97,8 @@ cd mobile-app && ./gradlew installMobileDebug
 ## 5. Documentación detallada (`docs/specs/`)
 - Índice maestro: [`docs/specs/README.md`](docs/specs/README.md)
 - Reglas de negocio y modelo contable: [`docs/specs/PRODUCT_SPECIFICATION.md`](docs/specs/PRODUCT_SPECIFICATION.md)
+- Requerimientos contables y de flota (DIAN dual, manifiestos, mantenimiento, OCR y hojas de cálculo): [`docs/specs/ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md`](docs/specs/ACCOUNTING_AND_FLEET_EXPANSION_SPEC.md)
+- Guía numerada de versionado y publicación en Google Play: [`docs/specs/RELEASE_AND_PLAY_STORE_GUIDE.md`](docs/specs/RELEASE_AND_PLAY_STORE_GUIDE.md)
 - Convenciones estrictas de UI y Android/Central: [`docs/specs/UI_CONVENTIONS.md`](docs/specs/UI_CONVENTIONS.md)
 - Identidad visual Waze Dark y gráficas D3 v7: [`docs/specs/WAZE_VISUAL_IDENTITY.md`](docs/specs/WAZE_VISUAL_IDENTITY.md)
 - Guía operativa, emuladores, DHU y diagnóstico: [`docs/specs/TESTING_AND_OPERATIONS.md`](docs/specs/TESTING_AND_OPERATIONS.md)
