@@ -248,9 +248,11 @@ class WebService {
             }
         }
 
-        // 2. Normalize file path for PWA
+        // 2. Normalize file path for PWA and static pages
         if (pathname === '/') {
             pathname = '/index.html';
+        } else if (pathname === '/privacy') {
+            pathname = '/privacy.html';
         }
 
         const safePath = path.normalize(path.join(this.publicDir, pathname));

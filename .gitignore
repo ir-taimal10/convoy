@@ -31,3 +31,6 @@ central-web/node_modules/
 *.jks
 *.keystore
 keystore.properties
+
+# Local Play Store graphic assets
+mobile-app/publication/assets/

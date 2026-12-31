@@ -50,13 +50,13 @@ SDK=/opt/homebrew/share/android-commandlinetools
 "$SDK/platform-tools/adb" -s emulator-5554 install -r mobile-app/app/build/outputs/apk/automotive/debug/app-automotive-debug.apk
 
 # Permisos y GPS simulado (Cali)
-"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.convoy.radio android.permission.RECORD_AUDIO
-"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.convoy.radio android.permission.ACCESS_FINE_LOCATION
-"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.convoy.radio android.permission.POST_NOTIFICATIONS
+"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.my.convoy.app android.permission.RECORD_AUDIO
+"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.my.convoy.app android.permission.ACCESS_FINE_LOCATION
+"$SDK/platform-tools/adb" -s emulator-5554 shell pm grant com.my.convoy.app android.permission.POST_NOTIFICATIONS
 "$SDK/platform-tools/adb" -s emulator-5554 emu geo fix -76.5206396 3.3655661
 
 # Lanzar pantalla vehicular
-"$SDK/platform-tools/adb" -s emulator-5554 shell am start -n com.convoy.radio/androidx.car.app.activity.CarAppActivity
+"$SDK/platform-tools/adb" -s emulator-5554 shell am start -n com.my.convoy.app/androidx.car.app.activity.CarAppActivity
 ```
 
 ---
@@ -70,7 +70,7 @@ Si `ioreg -p IOUSB` muestra `SAMSUNG_Android` pero `adb devices` aparece vacío 
 3. Como alternativa sin cable, usa **Depuración inalámbrica** (`adb pair` + `adb connect`).
 
 ### B. Visibilidad en Android Auto real y bloqueo de 24h en Android reciente
-1. `Convoy` usa `applicationId = "com.convoy.radio"`. Si coexiste con la antigua `com.convoy.auto`, conviene desinstalar la antigua para no duplicar íconos ni whitelists.
+1. `Convoy` usa `applicationId = "com.my.convoy.app"`. Si coexiste con las antiguas `com.convoy.auto` o `com.convoy.radio`, conviene desinstalarlas para no duplicar íconos ni whitelists.
 2. En **Android 16/17 / Android Auto 18+ (`com.google.android.verifier`)**, Google reemplazó *"Orígenes desconocidos"* por **Apps de desarrolladores no verificados**:
    * Para que una APK de debug (sin firma de Google Play) aparezca en la unidad del carro, el usuario debe entrar en **Ajustes de Android Auto → Versión (tocar 10 veces) → Ajustes de desarrollador**, habilitar **Apps de desarrolladores no verificados**, **reiniciar el celular** y esperar la **demora obligatoria de 24 horas** que exige Android antes de permitir activar el switch.
    * El diagnóstico completo con logs reales del vehículo y el plan definitivo de firma `release` + **Prueba interna de Google Play** están en [ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md](ANDROID_AUTO_DIAGNOSIS_AND_RELEASE_PLAN.md).
@@ -104,7 +104,7 @@ Si `ioreg -p IOUSB` muestra `SAMSUNG_Android` pero `adb devices` aparece vacío 
 Para que los mensajes PTT sigan llegando y sonando al cambiar de app o bloquear pantalla:
 - `MainActivity` inicia `ConvoyForegroundService` también en modo teléfono (`FOREGROUND_SERVICE_MEDIA_PLAYBACK` + `location|microphone` cuando hay permisos), adquiere `PARTIAL_WAKE_LOCK` + `WifiLock`, y solicita `POST_NOTIFICATIONS` en Android 13+. Mientras la app esté minimizada (sin cerrarla de Recientes ni finalizar con *Atrás*), la radio PTT y el mapa siguen activos; al cerrarla explícitamente con `enable.always.track=false` (por defecto), se detienen GPS, socket y notificación.
 - `ConvoyWebSocketClient` mantiene `.pingInterval(20, TimeUnit.SECONDS)` y `.retryOnConnectionFailure(true)` solo mientras la sesión está activa (`disconnect()` cancela los reintentos).
-- En Samsung/One UI, excluir `com.convoy.radio` de optimización de batería (`Ajustes → Permitir radio en segundo plano`, o por ADB: `adb shell dumpsys deviceidle whitelist +com.convoy.radio`).
+- En Samsung/One UI, excluir `com.my.convoy.app` de optimización de batería (`Ajustes → Permitir radio en segundo plano`, o por ADB: `adb shell dumpsys deviceidle whitelist +com.my.convoy.app`).
 
 ---
 

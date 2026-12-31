@@ -21,7 +21,7 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`docs/specs/
 
 | Ruta | Responsabilidad | Nota crítica |
 | :--- | :--- | :--- |
-| `mobile-app/` | Proyecto Gradle Android (`app/`, `gradle/`, `gradlew`, `run-dhu.sh`, `scripts/`) | `com.convoy.radio`, namespace `com.convoy.auto`. Dos flavors: `mobile` (minSdk 26, AA proyectado) y `automotive` (minSdk 29, AAOS). |
+| `mobile-app/` | Proyecto Gradle Android (`app/`, `gradle/`, `gradlew`, `run-dhu.sh`, `scripts/`) | `com.my.convoy.app`, namespace `com.convoy.auto`. Dos flavors: `mobile` (minSdk 26, AA proyectado) y `automotive` (minSdk 29, AAOS). |
 | `service-api/` | Backend Node.js (CommonJS, puerto `8090`) | Usa `node:sqlite` nativo (Node 24) en `service-api/data/convoy.db` + `service-api/data/receipts/` y expone el APK móvil desde `service-api/assets/`. |
 | `central-web/` | **Fuente real** de Central Web (Vite 6 + D3 v7) | Compila hacia `service-api/public/` con `emptyOutDir: true`. URLs centralizadas en `src/config.js`. |
 | `service-api/public/` | **Artefacto compilado** servido por Express/Node | **PROHIBIDO editar directamente**; cualquier cambio se sobrescribe en el build. |
@@ -35,7 +35,7 @@ Antes de implementar cambios de UI, negocio o infraestructura, lee [`docs/specs/
 ## 3. Reglas técnicas e invariantes no obvios
 
 ### Android (`mobile-app/`)
-1. **Branding:** Nombre visible obligatorio **`Convoy`**; `applicationId = "com.convoy.radio"`.
+1. **Branding:** Nombre visible obligatorio **`Convoy`**; `applicationId = "com.my.convoy.app"`.
 2. **Menús y submenús del teléfono:** Todo diálogo o menú debe abrirse con `WazeSheetHelper.show(...)`: **100% de ancho**, alineado arriba (`0dp`), esquinas superiores redondeadas `24dp`, cabecera `[←] Título [✕]` y `ScrollView` interno para soportar modo horizontal (*landscape*). Textos breves en español.
 3. **Interfaz Kotlin:** Mantener `freeCompilerArgs += listOf("-Xjvm-default=all")` en `mobile-app/app/build.gradle.kts` para evitar `AbstractMethodError` en `HubListener`.
 4. **Segundo plano y mapa:** `ConvoyForegroundService` sostiene `PARTIAL_WAKE_LOCK`, `WifiLock` y tipo dinámico (`MEDIA_PLAYBACK` + `LOCATION` + `MICROPHONE`) para recibir PTT con pantalla bloqueada u otras apps en primer plano. `ConvoyMapView` conserva rotación con dos dedos, ciclo de zoom en 3 niveles (`Local` → `Ciudad` → `País` anticipando el siguiente modo), indicadores de borde por color de avatar para móviles fuera de rango y caché persistente en disco (`filesDir/map_tiles_osm` en `RGB_565` con fallback de tiles padre en `TileManager`).

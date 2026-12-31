@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad — Convoy</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111317;
+      --card: #202124;
+      --surface: #22262D;
+      --border: #2E3440;
+      --cyan: #33CCFF;
+      --text: #F8FAFC;
+      --muted: #9CA3AF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 24px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.75rem;
+      color: var(--cyan);
+    }
+    h2 {
+      margin-top: 24px;
+      font-size: 1.15rem;
+      color: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p, li { color: #E2E8F0; }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    code {
+      background: var(--surface);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--cyan);
+    }
+    a { color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Política de Privacidad — Convoy</h1>
+    <p class="meta">
+      Aplicación: <strong>Convoy</strong> (<code>com.my.convoy.app</code>) &bull; Última actualización: 31 de diciembre de 2026
+    </p>
+
+    <p>
+      <strong>Convoy</strong> es una aplicación de coordinación logística, radio Push-to-Talk (PTT), rastreo de ruta
+      y control operativo de viajes para flotas de transporte de carga. Esta política describe qué datos recopila
+      la aplicación, cómo se utilizan y cómo puedes solicitar su eliminación.
+    </p>
+
+    <h2>1. Datos que recopila y procesa la aplicación</h2>
+    <ul>
+      <li><strong>Ubicación precisa (GPS):</strong> se utiliza únicamente mientras el conductor mantiene una sesión o servicio de ruta activo para mostrar su posición, rumbo y velocidad en el mapa del convoy y en la Central de despacho.</li>
+      <li><strong>Audio y micrófono (Push-to-Talk):</strong> el micrófono se activa únicamente cuando el usuario presiona el botón de transmisión PTT. El audio se retransmite en tiempo real en memoria RAM entre los participantes de la sala activa y <strong>no se graba ni almacena en disco</strong>.</li>
+      <li><strong>Cámara e imágenes:</strong> se accede a la cámara o galería únicamente cuando el usuario decide adjuntar de forma manual el soporte fotográfico de una factura o gasto de viaje.</li>
+      <li><strong>Identificación operativa:</strong> nombre visible, avatar de vehículo y placa o PIN suministrados por el usuario para asociar sus viajes y registros de caja.</li>
+    </ul>
+
+    <h2>2. Publicidad y compartición con terceros</h2>
+    <ul>
+      <li><strong>Sin publicidad:</strong> Convoy no muestra anuncios ni integra SDKs publicitarios ni utiliza el ID de publicidad de Android.</li>
+      <li><strong>Sin venta de datos:</strong> no vendemos, alquilamos ni compartimos datos personales con corredores de datos ni terceros con fines comerciales o de marketing.</li>
+      <li><strong>Acceso operativo:</strong> la ubicación en ruta, los registros de viaje y los comprobantes subidos son visibles únicamente para el propio conductor y la Central administradora de su flota.</li>
+    </ul>
+
+    <h2>3. Retención y eliminación de datos</h2>
+    <p>
+      Los paquetes de voz PTT son efímeros y se descartan al finalizar la transmisión. Los registros de viajes,
+      gastos y fotografías de facturas se conservan mientras la flota los requiera para control operativo y contable.
+      El usuario puede solicitar en cualquier momento la eliminación de su perfil y registros asociados escribiendo al
+      correo de contacto indicado abajo.
+    </p>
+
+    <h2>4. Permisos del dispositivo</h2>
+    <ul>
+      <li><code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code>: mapa en ruta y ubicación del convoy.</li>
+      <li><code>RECORD_AUDIO</code>: transmisión de voz PTT bajo demanda.</li>
+      <li><code>POST_NOTIFICATIONS</code> y servicio en primer plano: mantener activa la recepción de radio mientras conduces o usas navegación.</li>
+    </ul>
+
+    <h2>5. Contacto</h2>
+    <p>
+      Si tienes preguntas sobre esta Política de Privacidad o deseas solicitar la eliminación de tus datos,
+      escribe a: <a href="mailto:rtaimal@gmail.com">rtaimal@gmail.com</a>.
+    </p>
+  </main>
+</body>
+</html>

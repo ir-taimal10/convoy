@@ -27,7 +27,7 @@ Este directorio es la **fuente de verdad** de **Convoy** (app móvil Android par
 | :--- | :--- | :--- |
 | **Central Web (Frontend)** | `central-web/` | **Vite + D3 v7**. Editar aquí (`src/`, `index.html`, `static/`). URLs desacopladas en `src/config.js` y enlace **"Descargar la app Convoy"**. Compilar con `cd central-web && npm run build`, que limpia (`emptyOutDir: true`) y genera `service-api/public/`. **Nunca editar `service-api/public/` a mano.** |
 | **Servidor Relay + API** | `service-api/` | Node.js CommonJS (`node:sqlite` en `service-api/data/convoy.db`, recibos en `service-api/data/receipts/`, lugares en `service-api/data/places.json`, APK móvil en `service-api/assets/convoy.apk`). Puerto `8090` (`ws://190.66.84.199:8090` vía DMZ). |
-| **App Android / Auto** | `mobile-app/` | Proyecto Gradle Kotlin (`mobile-app/app/`, `applicationId = "com.convoy.radio"`). Flavors `mobile` (teléfono + Android Auto proyectado; copia automáticamente su APK a `service-api/assets/convoy.apk`) y `automotive` (consola nativa Android Automotive OS). |
+| **App Android / Auto** | `mobile-app/` | Proyecto Gradle Kotlin (`mobile-app/app/`, `applicationId = "com.my.convoy.app"`). Flavors `mobile` (teléfono + Android Auto proyectado; copia automáticamente su APK a `service-api/assets/convoy.apk`) y `automotive` (consola nativa Android Automotive OS). |
 
 ---
 

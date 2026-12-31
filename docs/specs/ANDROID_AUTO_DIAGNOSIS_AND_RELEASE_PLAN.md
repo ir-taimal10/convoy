@@ -96,8 +96,8 @@ Para que **Convoy** aparezca siempre en el lanzador de Android Auto en cualquier
   - Cuenta de Google Play Console (registro único de US\$25).
   - Si es cuenta personal creada recientemente, Google exige verificación de identidad (cédula/documento y dirección); para **Prueba interna** (*Internal Testing*) no necesitas los 12–20 testers de 14 días que pide producción, pero sí tener la cuenta verificada.
 
-- [ ] **2. Crear la app `Convoy` (`com.convoy.radio`):**
-  - El `applicationId` debe ser exactamente `com.convoy.radio` (para que coincida con [`mobile-app/app/build.gradle.kts`](../../mobile-app/app/build.gradle.kts)).
+- [ ] **2. Usar la ficha `Convoy` (`com.my.convoy.app`) en Play Console:**
+  - El `applicationId` debe ser exactamente `com.my.convoy.app` (para que coincida con [`mobile-app/app/build.gradle.kts`](../../mobile-app/app/build.gradle.kts) y con la app `4976409917881588116`).
   - Habilitar **Play App Signing** (recomendado por Google; tu `.jks` pasa a ser la *upload key*).
 
 - [ ] **3. Completar declaraciones obligatorias (en Panel / Contenido de la app):**
@@ -113,7 +113,7 @@ Para que **Convoy** aparezca siempre en el lanzador de Android Auto en cualquier
   - Ir a **Pruebas → Prueba interna → Crear nueva versión**.
   - Subir `mobile-app/app/build/outputs/bundle/mobileRelease/app-mobile-release.aab`.
   - En **Testers**, crear una lista con tu correo Gmail (el mismo de Play Store en tu Samsung `R5CWA02K2HY`) y los correos de los conductores.
-  - Copiar el enlace de invitación de Prueba Interna, abrirlo en el Samsung, aceptar ser tester, **desinstalar la versión `debug` actual** e instalar **Convoy** desde Google Play Store (verificar con `adb shell pm list packages -i com.convoy.radio` que quede con `installer=com.android.vending`).
+  - Copiar el enlace de invitación de Prueba Interna, abrirlo en el Samsung, aceptar ser tester, **desinstalar la versión `debug` actual** e instalar **Convoy** desde Google Play Store (verificar con `adb shell pm list packages -i com.my.convoy.app` que quede con `installer=com.android.vending`).
 
 ### Fase 4 — Validación en Vehículo Real y Cierre
 - [ ] Conectar el Samsung al carro **sin** depender de *Apps de desarrolladores no verificados* ni servidor DHU.
